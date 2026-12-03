@@ -1,0 +1,28 @@
+# Override "acces Internet securise" via reverse proxy HTTPS (Caddy).
+# Expose uniquement 80/443. Aucun port base de donnees n'est publie.
+# Usage : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: bss-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      BSS_DOMAIN: ${BSS_DOMAIN:?La variable BSS_DOMAIN est obligatoire}
+      ACME_EMAIL: ${ACME_EMAIL:?La variable ACME_EMAIL est obligatoire}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - bss_caddy_data:/data
+      - bss_caddy_config:/config
+    networks:
+      - bss-net
+
+volumes:
+  bss_caddy_data:
+    name: bss_caddy_data
+  bss_caddy_config:
+    name: bss_caddy_config

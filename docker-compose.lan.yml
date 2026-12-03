@@ -1,0 +1,13 @@
+# Override "reseau local (LAN)".
+# Publie PostgreSQL et l'API uniquement sur l'adresse locale indiquee.
+# Usage : docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d
+# Mono-machine : DB_BIND_ADDRESS=127.0.0.1 / API_BIND_ADDRESS=127.0.0.1
+# LAN          : DB_BIND_ADDRESS=192.168.28.167 / API_BIND_ADDRESS=192.168.28.167
+services:
+  postgres:
+    ports:
+      - "${DB_BIND_ADDRESS:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+
+  api:
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}:8080"
