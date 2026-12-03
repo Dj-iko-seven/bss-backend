@@ -202,16 +202,23 @@ curl http://192.168.28.167:8080/actuator/health
 
 ## Lancement local
 
-1. Démarrer PostgreSQL + PostGIS :
+1. Copier le modèle d'environnement et renseigner les secrets :
 
    ```bash
-   docker compose up -d
+   cp .env.example .env
    ```
 
-2. Définir les variables d'environnement (au minimum `DB_PASSWORD`, `JWT_SECRET`,
-   `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`).
+2. Démarrer la base via l'override LAN (en mono-machine, mettre
+   `DB_BIND_ADDRESS=127.0.0.1` pour exposer Postgres sur `127.0.0.1:5432`) :
 
-3. Lancer l'application :
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d postgres
+   ```
+
+   > Sans l'override LAN, le service `postgres` n'expose aucun port sur l'hôte : il
+   > n'est joignable que dans le réseau `bss-net` (cas du déploiement Internet).
+
+3. Lancer l'application en local (IDE / Maven) :
 
    ```bash
    ./mvnw spring-boot:run
@@ -219,7 +226,8 @@ curl http://192.168.28.167:8080/actuator/health
 
 4. L'API écoute sur `http://localhost:8080`. Santé : `GET /actuator/health`.
 
-Le conteneur PostgreSQL est exposé sur `127.0.0.1:5433` par défaut.
+Ports par défaut : PostgreSQL `5432` et API `8080` (via `docker-compose.lan.yml`).
+Dans le réseau Docker, l'API joint la base via l'hôte `postgres:5432`.
 
 ---
 
@@ -239,6 +247,7 @@ Deux workflows GitHub Actions :
 - Création et fusion automatique des PR :
   - `dev-seth` / `dev-benisse` → `develop`
   - `develop` → `main`
+- Nécessite le secret `AUTO_PR_TOKEN` (droits de création/fusion de PR).
 
 ---
 
@@ -274,6 +283,16 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 - [x] Dockerfile multi-stage non-root, `.dockerignore` et `.env.example`.
 - [x] Réseau Docker dédié `bss-net`, healthcheck Postgres, création de `bss_db_test`.
 - [x] Reverse proxy Caddy (HTTPS) et option tunnel Cloudflare ; base jamais exposée sur Internet.
+- [x] CI auto-PR : utilisation d'un token dédié `AUTO_PR_TOKEN`.
+- [x] README actualisé (section « Lancement local » alignée sur Docker deux niveaux).
+
+### Changelog
+
+| Date | Changement |
+|---|---|
+| 2026-12-03 | Configuration Docker deux niveaux (LAN `192.168.28.167` + Internet sécurisé) |
+| 2026-12-03 | Image `bss-backend:local` validée (build multi-stage non-root) |
+| 2026-12-03 | Auto-PR : passage à `AUTO_PR_TOKEN` |
 
 ### Prochaines étapes
 

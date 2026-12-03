@@ -69,7 +69,7 @@ jobs:
 
       - name: PR vers develop puis vers main
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AUTO_PR_TOKEN }}
           BRANCHE_SOURCE: ${{ github.ref_name }}
         run: |
           if [ "$BRANCHE_SOURCE" = "dev-seth" ] || [ "$BRANCHE_SOURCE" = "dev-benisse" ]; then
