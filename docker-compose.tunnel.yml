@@ -1,0 +1,13 @@
+# Override "acces Internet securise" via tunnel Cloudflare (aucun port publie).
+# Le routage (domaine -> http://api:8080) se configure dans le dashboard Cloudflare.
+# Usage : docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: bss-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?La variable CLOUDFLARE_TUNNEL_TOKEN est obligatoire}
+    depends_on:
+      - api
+    networks:
+      - bss-net
