@@ -16,6 +16,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -36,6 +38,10 @@ public class VersionCms {
 
     @Column(name = "numero", nullable = false)
     private Integer numero;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "contenu_snapshot", nullable = false, columnDefinition = "jsonb")
+    private String contenuSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 20)
