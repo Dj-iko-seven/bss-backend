@@ -49,6 +49,7 @@ jobs:
       - name: Demarrer MinIO (stockage des documents)
         run: |
           docker run -d --name bss-minio \
+            --user 0:0 \
             -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
