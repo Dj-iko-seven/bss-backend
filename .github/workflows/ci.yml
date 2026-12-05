@@ -78,13 +78,38 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-owasp-nvd-
 
+      - name: Start MinIO (document storage)
+        run: |
+          docker run -d --name bss-minio \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin123 \
+            alpine/minio:RELEASE.2025-10-15T17-29-55Z server /data
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:9000/minio/health/live; then
+              echo "MinIO ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MinIO did not start" >&2
+          docker logs bss-minio
+          exit 1
+
       - name: Build and Run Unit Tests
         env:
           SPRING_PROFILES_ACTIVE: test
+          DB_HOST: localhost
+          DB_PORT: 5432
           DB_TEST_URL: jdbc:postgresql://localhost:5432/bss_db_test
           DB_TEST_USERNAME: bss_user
           DB_TEST_PASSWORD: test_password
           DB_PASSWORD: test_password
+          JWT_SECRET: BssBackend2026CleSecreteWindowsLocal32Caracteres
+          MINIO_URL: http://localhost:9000
+          MINIO_ACCESS_KEY: minioadmin
+          MINIO_SECRET_KEY: minioadmin123
+          MINIO_BUCKET: bss-documents-prives
         run: mvn -B clean verify
 
       - name: OWASP Dependency-Check (CVE Audit)
