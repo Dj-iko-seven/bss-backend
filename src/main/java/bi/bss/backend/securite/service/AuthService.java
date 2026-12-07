@@ -1,5 +1,7 @@
 package bi.bss.backend.securite.service;
 
+import bi.bss.backend.administrateur.entity.DemandeAdministrateurPublic;
+import bi.bss.backend.administrateur.repository.DemandeAdministrateurPublicRepository;
 import bi.bss.backend.audit.service.AuditService;
 import bi.bss.backend.common.exception.AccesRefuseException;
 import bi.bss.backend.common.exception.ConflitException;
@@ -11,6 +13,8 @@ import bi.bss.backend.enums.CodeRole;
 import bi.bss.backend.enums.NiveauGravite;
 import bi.bss.backend.enums.ResultatOperation;
 import bi.bss.backend.enums.StatutCompte;
+import bi.bss.backend.enums.StatutDemandeAdminPublic;
+import bi.bss.backend.enums.TypeInscription;
 import bi.bss.backend.geographie.entity.Colline;
 import bi.bss.backend.geographie.entity.Commune;
 import bi.bss.backend.geographie.entity.Province;
@@ -19,6 +23,8 @@ import bi.bss.backend.geographie.repository.CollineRepository;
 import bi.bss.backend.geographie.repository.CommuneRepository;
 import bi.bss.backend.geographie.repository.ProvinceRepository;
 import bi.bss.backend.geographie.repository.ZoneRepository;
+import bi.bss.backend.institution.entity.InstitutionPublique;
+import bi.bss.backend.institution.repository.InstitutionPubliqueRepository;
 import bi.bss.backend.langue.entity.Langue;
 import bi.bss.backend.langue.entity.PreferenceLangueUtilisateur;
 import bi.bss.backend.langue.repository.LangueRepository;
@@ -73,6 +79,8 @@ public class AuthService {
     private final UtilisateurRoleRepository utilisateurRoleRepository;
     private final ProfilCitoyenRepository profilCitoyenRepository;
     private final ProfilEntrepriseRepository profilEntrepriseRepository;
+    private final DemandeAdministrateurPublicRepository demandeAdministrateurRepository;
+    private final InstitutionPubliqueRepository institutionRepository;
     private final ProvinceRepository provinceRepository;
     private final CommuneRepository communeRepository;
     private final ZoneRepository zoneRepository;
@@ -95,6 +103,8 @@ public class AuthService {
                        UtilisateurRoleRepository utilisateurRoleRepository,
                        ProfilCitoyenRepository profilCitoyenRepository,
                        ProfilEntrepriseRepository profilEntrepriseRepository,
+                       DemandeAdministrateurPublicRepository demandeAdministrateurRepository,
+                       InstitutionPubliqueRepository institutionRepository,
                        ProvinceRepository provinceRepository,
                        CommuneRepository communeRepository,
                        ZoneRepository zoneRepository,
@@ -116,6 +126,8 @@ public class AuthService {
         this.utilisateurRoleRepository = utilisateurRoleRepository;
         this.profilCitoyenRepository = profilCitoyenRepository;
         this.profilEntrepriseRepository = profilEntrepriseRepository;
+        this.demandeAdministrateurRepository = demandeAdministrateurRepository;
+        this.institutionRepository = institutionRepository;
         this.provinceRepository = provinceRepository;
         this.communeRepository = communeRepository;
         this.zoneRepository = zoneRepository;
@@ -181,6 +193,78 @@ public class AuthService {
                 "Bienvenue sur Burundi Smart Service",
                 "Votre compte entreprise a ete cree. Il sera verifie par un administrateur.");
         return utilisateurMapper.versReponse(utilisateur);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuthDtos.OptionInscription> optionsInscription() {
+        return List.of(
+                new AuthDtos.OptionInscription(TypeInscription.CITOYEN, "Citoyen"),
+                new AuthDtos.OptionInscription(TypeInscription.ENTREPRISE, "Entreprise"),
+                new AuthDtos.OptionInscription(TypeInscription.PUBLIC_AGENT, "Agent public")
+        );
+    }
+
+    @Transactional
+    public AuthDtos.InscriptionReponse inscrire(AuthDtos.InscriptionUnifieeRequete requete) {
+        return switch (requete.typeCompte()) {
+            case CITOYEN -> {
+                if (requete.citoyen() == null) {
+                    throw new RegleMetierException("Le formulaire citoyen est requis");
+                }
+                yield new AuthDtos.InscriptionReponse(inscrireCitoyen(requete.citoyen()), null, null);
+            }
+            case ENTREPRISE -> {
+                if (requete.entreprise() == null) {
+                    throw new RegleMetierException("Le formulaire entreprise est requis");
+                }
+                yield new AuthDtos.InscriptionReponse(inscrireEntreprise(requete.entreprise()), null, null);
+            }
+            case PUBLIC_AGENT -> {
+                if (requete.agentPublic() == null) {
+                    throw new RegleMetierException("Le formulaire agent public est requis");
+                }
+                yield inscrireAgentPublic(requete.agentPublic());
+            }
+        };
+    }
+
+    @Transactional
+    public AuthDtos.InscriptionReponse inscrireAgentPublic(AuthDtos.InscriptionAgentPublicRequete requete) {
+        verifierEmailDisponible(requete.email());
+        Utilisateur utilisateur = creerUtilisateur(requete.email(), requete.motDePasse(), requete.telephone());
+
+        ProfilCitoyen identite = new ProfilCitoyen();
+        identite.setUtilisateur(utilisateur);
+        identite.setPrenom(requete.prenom());
+        identite.setNom(requete.nom());
+        identite.setTelephone(requete.telephone());
+        profilCitoyenRepository.save(identite);
+
+        definirLangue(utilisateur, requete.codeLangue());
+
+        InstitutionPublique institution = institutionRepository.findById(requete.institutionId())
+                .orElseThrow(() -> new RessourceNotFoundException(
+                        "Institution publique", requete.institutionId()));
+
+        DemandeAdministrateurPublic demande = new DemandeAdministrateurPublic();
+        demande.setUtilisateur(utilisateur);
+        demande.setInstitution(institution);
+        demande.setFonction(requete.fonction());
+        demande.setServiceDepartement(requete.serviceDepartement());
+        demande.setTelephoneProfessionnel(requete.telephoneProfessionnel());
+        demande.setEmailProfessionnel(requete.emailProfessionnel());
+        demande.setResponsabilites(requete.responsabilites());
+        demande.setStatut(StatutDemandeAdminPublic.EN_ATTENTE);
+        demande.setCreePar(utilisateur.getId());
+        demande = demandeAdministrateurRepository.save(demande);
+
+        auditService.auditer(utilisateur, "SOUMISSION_DEMANDE_PUBLIC_AGENT",
+                "demande_administrateur_public", demande.getId());
+        notificationService.envoyer(utilisateur, "DEMANDE_PUBLIC_AGENT",
+                "Demande agent public recue",
+                "Votre demande est en attente de validation par un super administrateur.");
+        return new AuthDtos.InscriptionReponse(utilisateurMapper.versReponse(utilisateur),
+                demande.getId(), demande.getStatut().name());
     }
 
     @Transactional

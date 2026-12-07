@@ -81,7 +81,7 @@ public class GeographieController {
     }
 
     @PostMapping("/geographie/localisations")
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','ADMIN_PUBLIC')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','PUBLIC_AGENT')")
     public ResponseEntity<GeographieDtos.LocalisationReponse> creerLocalisation(
             @Valid @RequestBody GeographieDtos.LocalisationRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerLocalisation(requete));

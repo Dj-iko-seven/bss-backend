@@ -44,7 +44,7 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/inscription/**", "/api/auth/connexion",
+                        .requestMatchers("/api/auth/inscription", "/api/auth/inscription/**", "/api/auth/connexion",
                                 "/api/auth/mot-de-passe/**", "/api/auth/deconnexion").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
