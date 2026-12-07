@@ -9,18 +9,45 @@ chaque nouveau point/étape terminé (voir la section [Journal des réalisations
 
 ## Sommaire
 
+- [Vue d'ensemble](#vue-densemble)
 - [Stack technique](#stack-technique)
 - [Architecture](#architecture)
+- [Fonctionnalités par module](#fonctionnalités-par-module)
 - [Base de données](#base-de-données)
 - [Sécurité](#sécurité)
 - [Stockage des documents](#stockage-des-documents)
 - [Configuration](#configuration)
+- [Docker](#docker)
 - [Lancement local](#lancement-local)
 - [Tests](#tests)
 - [CI/CD](#cicd)
 - [Workflow Git](#workflow-git)
 - [Journal des réalisations](#journal-des-réalisations)
 - [Prochaines étapes](#prochaines-étapes)
+
+---
+
+## Vue d'ensemble
+
+**Burundi Smart Service (BSS)** est une plateforme de digitalisation des services
+publics. Ce dépôt contient l'API backend qui expose les services aux citoyens,
+aux entreprises et aux administrations.
+
+Périmètre fonctionnel couvert par le backend, depuis l'initialisation du projet :
+
+- identité et accès (inscription, connexion JWT, rôles/permissions, sessions) ;
+- profils citoyens et entreprises, compétences et vérifications ;
+- référentiel géographique (provinces, communes, zones, collines) ;
+- institutions et catalogue de services publics (procédures, étapes, exigences,
+  horaires, contacts, informations officielles) ;
+- demandes et gestion des administrateurs publics ;
+- assistance / réclamations avec messages et historique ;
+- gestion documentaire (dépôt, téléchargement, règles d'accès) ;
+- notifications, CMS de la page d'accueil, traductions multilingues ;
+- audit, journaux d'activité et événements de sécurité.
+
+La chronologie complète du projet (de son initialisation à aujourd'hui) est
+retracée dans le [Journal des réalisations](#journal-des-réalisations).
 
 ---
 
@@ -31,11 +58,11 @@ chaque nouveau point/étape terminé (voir la section [Journal des réalisations
 | Langage | Java 21 |
 | Framework | Spring Boot 4.2.0 |
 | Build | Maven (wrapper `mvnw` / `mvnw.cmd`) |
-| Base de données | PostgreSQL 16 + PostGIS 3.4 (image `postgis/postgis:16-3.4-alpine`) |
+| Base de données | Neon PostgreSQL (PostGIS) — branches `production` et `test` |
 | Migrations | Flyway |
 | ORM | Spring Data JPA / Hibernate |
 | Sécurité | Spring Security + JWT (`jjwt` 0.12.6) |
-| Stockage objet | MinIO (client `minio` 8.5.12, serveur `alpine/minio:RELEASE.2025-10-15T17-29-55Z`) |
+| Stockage objet | Neon Object Storage (S3 compatible, client `minio` 8.5.12) |
 | Validation | Spring Boot Starter Validation |
 | Monitoring | Spring Boot Actuator (`health`, `info`) |
 | Outils | Lombok |
@@ -43,6 +70,10 @@ chaque nouveau point/étape terminé (voir la section [Journal des réalisations
 Dépendances principales (voir `pom.xml`) : `actuator`, `data-jpa`, `flyway`,
 `security`, `validation`, `webmvc`, `postgresql`, `lombok`, `jjwt-api/impl/jackson`,
 `minio`.
+
+Aucune base PostgreSQL ni stockage MinIO local n'est utilisé : **tout est hébergé
+sur Neon** (base de données et stockage objet), en développement, en CI et en
+production.
 
 ---
 
@@ -73,7 +104,31 @@ contrôle d'accès, audit et notifications).
 
 ---
 
+## Fonctionnalités par module
+
+| Domaine | Fonctionnalités réalisées |
+|---|---|
+| A — Sécurité / Identité | Inscription citoyen/entreprise, connexion JWT, déconnexion, mot de passe oublié, rôles et permissions, sessions, vérification email/téléphone |
+| B — Géographie / Profils | CRUD provinces/communes/zones/collines, localisation du citoyen, compétences, profils citoyen et entreprise, vérifications et décisions |
+| C — Services publics | Catégories, services, procédures, étapes, exigences, horaires, contacts, informations officielles, publication |
+| D — Administrateurs publics | Demandes d'administration publique, vérifications, décisions, promotion automatique en `ADMIN_PUBLIC` |
+| E — Assistance | Demandes/réclamations, messages publics ou internes, historique des statuts |
+| F — Documents / CMS / Audit / Langues | Types de documents, dépôt et téléchargement (Neon Object Storage), règles d'accès, CMS (pages/sections/cartes/médias/versions), audit et journaux, notifications, langues et traductions |
+
+---
+
 ## Base de données
+
+La base est hébergée sur **Neon** (PostgreSQL serverless + PostGIS), avec deux
+branches distinctes :
+
+- `production` : base principale, variables `DB_*`, SSL `require` ;
+- `test` : base de test, variables `DB_TEST_*`, SSL `require`, utilisée par les
+  tests d'intégration et la CI.
+
+Aucune base PostgreSQL locale n'est utilisée. La connexion se fait toujours via
+un endpoint Neon (`*.neon.tech`) en `sslmode=require`, avec un pool HikariCP
+adapté au serverless (`minimum-idle: 0`, `keepalive-time`).
 
 Migrations Flyway dans `src/main/resources/db/migration` (V1 → V12) :
 
@@ -111,88 +166,79 @@ par Flyway, jamais par Hibernate.
 
 ## Stockage des documents
 
-Stockage objet **MinIO** configuré via la section `bss.stockage.minio` :
+Stockage objet **Neon Object Storage** (compatible S3), configuré via la section
+`bss.stockage.minio` :
 
-- URL du serveur, `access-key`, `secret-key`, `bucket`.
-- Upload multipart limité (10 MB par fichier, 15 MB par requête).
-- Le bucket est créé automatiquement au démarrage si nécessaire.
-- Le service `minio` est fourni dans `docker-compose.yml` (API `9000`, console
-  `9001`, healthcheck, volume persistant `bss_minio_donnees`).
-- Téléchargement protégé par les règles d'accès documents (rôle, type de
+- `MINIO_URL` : endpoint HTTPS externe fourni par Neon Console ;
+- `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` : identifiants de stockage Neon ;
+- `MINIO_BUCKET` : bucket `bss-documents-prives` (créé automatiquement s'il
+  n'existe pas déjà) ;
+- accès en **path-style** : le client MinIO interroge `endpoint/bucket/clé` ;
+- upload multipart limité (10 MB par fichier, 15 MB par requête) ;
+- téléchargement protégé par les règles d'accès documents (rôle, type de
   document, action `TELECHARGER`).
 
 ---
 
 ## Configuration
 
-Variables d'environnement (avec valeurs par défaut entre parenthèses) :
+Variables d'environnement (voir `.env.example`) :
 
 | Variable | Description |
 |---|---|
 | `SPRING_PROFILES_ACTIVE` | Profil actif (`dev` par défaut ; `test`, `prod` disponibles) |
-| `DB_URL` / `DB_HOST` / `DB_PORT` / `DB_NAME` | Connexion PostgreSQL |
-| `DB_USERNAME` / `DB_PASSWORD` | Identifiants PostgreSQL |
-| `DB_TEST_URL` / `DB_TEST_USERNAME` / `DB_TEST_PASSWORD` | Base de test |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_SSLMODE` | Connexion Neon (branche `production`) |
+| `DB_USERNAME` / `DB_PASSWORD` | Identifiants Neon (branche `production`) |
+| `DB_TEST_HOST` / `DB_TEST_PORT` / `DB_TEST_NAME` / `DB_TEST_SSLMODE` | Connexion Neon (branche `test`) |
+| `DB_TEST_USERNAME` / `DB_TEST_PASSWORD` | Identifiants Neon (branche `test`) |
 | `SERVER_PORT` | Port HTTP (`8080` par défaut) |
+| `API_BIND_ADDRESS` / `API_PORT` | Adresse et port publiés de l'API en développement (`127.0.0.1:8080`) |
 | `JWT_SECRET` | Secret de signature JWT (**obligatoire**) |
 | `JWT_EXPIRATION_MINUTES` | Durée du JWT (`60` par défaut) |
-| `MINIO_URL` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | Stockage MinIO |
-| `DB_PASSWORD` | Obligatoire pour `docker-compose` |
-| `POSTGRES_PORT` | Port hôte du conteneur PostgreSQL (`5432` par défaut) |
+| `MINIO_URL` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | Stockage objet Neon (S3) |
+| `BSS_DOMAIN` / `ACME_EMAIL` | Domaine et email ACME pour Caddy |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Jeton du tunnel Cloudflare |
 
-Profils Spring : `dev` (SQL affiché), `test`, `prod`.
-
-> **Poste de développement Windows** : un PostgreSQL 18 natif occupe déjà `5432`
-> (sans PostGIS). Le conteneur PostGIS est donc exposé sur `5433`
-> (`DB_PORT=5433`, `POSTGRES_PORT=5433`) ; MinIO reste sur `9000` (API) et
-> `9001` (console).
+Profils Spring : `dev` (SQL affiché), `test`, `prod`. Tous se connectent à Neon.
 
 ---
 
-## Docker : deux niveaux d'accès
+## Docker
 
-Le projet fournit une configuration Docker à deux niveaux. La base n'est **jamais**
-exposée sur Internet.
+Une seule dépendance externe : **Neon** (base de données + stockage objet).
+Aucun service PostgreSQL/MinIO local n'est lancé, ni en développement, ni en
+production.
 
 Fichiers :
 
 | Fichier | Rôle |
 |---|---|
-| `docker-compose.yml` | Base : réseau `bss-net`, `postgres` (volume + healthcheck, **aucun port publié**), `minio` (volume + healthcheck) et `api` |
-| `docker-compose.lan.yml` | Override **LAN** : publie Postgres, l'API `8080` et MinIO (`9000`/`9001`) sur l'adresse locale |
-| `docker-compose.prod.yml` | Override **Internet** : Caddy HTTPS (`80`/`443`) en reverse proxy, aucun port DB |
-| `docker-compose.tunnel.yml` | Override **Internet** alternatif : tunnel Cloudflare, aucun port publié |
-| `Dockerfile` | Build multi-stage Maven → JRE 21, exécution en utilisateur non-root |
-| `docker/initdb/` | Création initiale de `bss_db_test` |
-| `.env.example` | Modèle de variables d'environnement (`.env` ignoré par git) |
+| `docker-compose.yml` | Développement / exécution conteneurisée : service `api` seul, connecté à Neon via `.env`, port `API_BIND_ADDRESS:API_PORT` publié, healthcheck Actuator |
+| `docker-compose.prod.yml` | Production : `api` (réseau interne `bss-internal`, aucun port publié) + `caddy` HTTPS (`80`/`443`) |
+| `docker-compose.tunnel.yml` | Production alternative : `api` (réseau `bss-tunnel`, aucun port publié) + `cloudflared` |
+| `Dockerfile` | Build multi-stage Maven → JRE 21 (avec `curl` pour les healthchecks), exécution en utilisateur non-root |
+| `.env.example` | Modèle de variables d'environnement (`.env` ignoré par Git) |
 
-### 1) Accès réseau local (LAN — `192.168.28.167`)
+### 1) Développement (API conteneurisée, base Neon)
 
 ```bash
-cp .env.example .env   # puis renseigner les secrets
-docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d --build
+cp .env.example .env   # renseigner les identifiants Neon + JWT + stockage objet
+docker compose up -d --build
 ```
 
-Avec `DB_BIND_ADDRESS=192.168.28.167` et `API_BIND_ADDRESS=192.168.28.167`, les
-services sont accessibles sur le LAN :
+L'API est exposée sur `${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}` et se
+connecte directement à la branche Neon `production`. Santé : `GET /actuator/health`.
 
-- PostgreSQL : `192.168.28.167:5432` (bases `bss_db` et `bss_db_test`)
-- API : `http://192.168.28.167:8080`
-
-En mono-machine, mettre les deux adresses à `127.0.0.1`.
-
-### 2) Accès Internet sécurisé
-
-**Option A — Caddy (HTTPS automatique), recommandé si un domaine pointe vers le serveur :**
+### 2) Production — Caddy (HTTPS automatique)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-Seuls `80`/`443` sont exposés ; Caddy termine le TLS et proxifie vers `api:8080`.
-Renseigner `BSS_DOMAIN` et `ACME_EMAIL` dans `.env`.
+Seuls `80`/`443` sont exposés ; Caddy termine le TLS et proxifie vers `api:8080`
+sur le réseau interne `bss-internal`. Renseigner `BSS_DOMAIN` et `ACME_EMAIL`.
 
-**Option B — Cloudflare Tunnel (aucun port ouvert) :**
+### 3) Production — Cloudflare Tunnel (aucun port ouvert)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
@@ -204,56 +250,44 @@ Configurer dans Cloudflare le routage du domaine vers `http://api:8080` et fourn
 ### Vérifications
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.lan.yml config   # validation
-docker compose -f docker-compose.yml -f docker-compose.lan.yml ps
-# PostGIS présent + base de test
-docker exec -it bss-postgres psql -U bss_user -d bss_db -c "SELECT PostGIS_Version();"
-docker exec -it bss-postgres psql -U bss_user -d bss_db_test -c "SELECT 1;"
-# Santé API
-curl http://192.168.28.167:8080/actuator/health
-# Le port DB ne doit PAS répondre depuis Internet :
-# Test-NetConnection <IP_PUBLIQUE> -Port 5432   (doit échouer)
+docker compose config --quiet
+docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+docker compose -f docker-compose.yml -f docker-compose.tunnel.yml config --quiet
+curl http://localhost:8080/actuator/health
 ```
+
+---
 
 ## Lancement local
 
-1. Copier le modèle d'environnement et renseigner les secrets :
+Prérequis : un fichier `.env` renseigné (identifiants Neon, `JWT_SECRET` et
+stockage objet). Aucune base ni MinIO local n'est nécessaire.
+
+1. Copier le modèle et renseigner les secrets :
 
    ```bash
    cp .env.example .env
    ```
 
-2. Démarrer la base et MinIO via l'override LAN (en mono-machine, mettre
-   `DB_BIND_ADDRESS=127.0.0.1` pour exposer Postgres et MinIO sur `127.0.0.1`) :
+2. Charger les variables puis lancer l'application :
 
    ```bash
-   docker compose -f docker-compose.yml -f docker-compose.lan.yml up -d postgres minio
-   ```
-
-   > Sans l'override LAN, les services `postgres` et `minio` n'exposent aucun port
-   > sur l'hôte : ils ne sont joignables que dans le réseau `bss-net` (cas du
-   > déploiement Internet).
-
-3. Lancer l'application en local (IDE / Maven) :
-
-   ```bash
+   export $(grep -v '^#' .env | xargs)   # ou configurer .env dans l'IDE
    ./mvnw spring-boot:run
    ```
 
-4. L'API écoute sur `http://localhost:8080`. Santé : `GET /actuator/health`.
-   Console MinIO : `http://localhost:9001`.
+3. L'API écoute sur `http://localhost:8080` (surchargez `SERVER_PORT` si besoin).
+   Santé : `GET /actuator/health`.
 
-Ports par défaut : PostgreSQL `5432` et API `8080` (via `docker-compose.lan.yml`).
-Sur le poste Windows de développement, le conteneur PostGIS utilise `5433`
-(`DB_PORT=5433`) car le PostgreSQL natif occupe `5432`. Dans le réseau Docker,
-l'API joint la base via l'hôte `postgres:5432` et MinIO via `minio:9000`.
+> Sur Windows PowerShell, chargez les variables via l'IDE ou un script, puis
+> lancez `.\mvnw.cmd spring-boot:run`.
 
 ---
 
 ## Tests
 
-Prérequis : PostgreSQL/PostGIS et MinIO démarrés (voir « Lancement local »), et
-les variables de `.env` chargées.
+Prérequis : accès à la branche Neon `test` et variables `DB_TEST_*`, `MINIO_*`,
+`JWT_SECRET` chargées depuis `.env`. Aucun PostgreSQL/MinIO local.
 
 ```bash
 # Test de chargement du contexte + validation Flyway/Hibernate
@@ -268,26 +302,33 @@ les variables de `.env` chargées.
 
 `ModulesIntegrationTests` couvre : authentification/RBAC, géographie et profils,
 services publics/procédures, demandes administrateur public, assistance, documents
-MinIO, règles d'accès, CMS, audit, langues et notifications.
+(Neon Object Storage), règles d'accès, CMS, audit, langues et notifications.
 
 ---
 
 ## CI/CD
 
-Deux workflows GitHub Actions :
+Deux workflows GitHub Actions, exécutés **uniquement contre Neon** (aucun service
+PostgreSQL/MinIO local dans les runners).
+
+Secrets GitHub requis : `DB_TEST_HOST`, `DB_TEST_PORT`, `DB_TEST_NAME`,
+`DB_TEST_USERNAME`, `DB_TEST_PASSWORD`, `DB_TEST_SSLMODE`, `MINIO_URL`,
+`MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `JWT_SECRET`.
 
 ### `.github/workflows/ci.yml` — Sécurité & Qualité
 - **Gitleaks** : détection de secrets.
-- **Build + tests** (`mvn -B clean verify`) sur JDK 21 avec service PostgreSQL/PostGIS.
-- **MinIO** démarré dans un step (`alpine/minio`) avec attente du healthcheck.
-- Variables `JWT_SECRET`, `MINIO_*`, `DB_*` fournies au build pour les tests d'intégration.
+- **Build + tests** (`mvn -B clean verify`) sur JDK 21, directement contre la
+  branche Neon `test` et le stockage objet Neon.
+- Un step vérifie la présence des secrets Neon et échoue explicitement s'ils
+  manquent.
 - **OWASP Dependency-Check** (audit CVE, si `NVD_API_KEY` fourni).
 - **SonarQube / SonarCloud** (si `SONAR_TOKEN` et `SONAR_HOST_URL` fournis).
 - Déclenché sur `push` et `pull_request` vers `main` et `develop`.
 
 ### `.github/workflows/ci-et-auto-pr.yml` — Vérification & Auto PR
-- Build, migrations Flyway et tests (`./mvnw verify`) sur JDK 21.
-- Service PostgreSQL/PostGIS + MinIO (`alpine/minio`) démarré avec healthcheck.
+- Build, migrations Flyway et tests (`./mvnw verify`) sur JDK 21 contre Neon
+  (branche `test`).
+- Vérification préalable des secrets Neon.
 - Tests d'intégration bout-en-bout des modules A → F.
 - Création et fusion automatique des PR :
   - `dev-seth` / `dev-benisse` → `develop`
@@ -338,14 +379,27 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
   - C : services publics, procédures, étapes, exigences, informations officielles ;
   - D : demandes et profils administrateur public, vérifications, décisions ;
   - E : assistance, messages, historique ;
-  - F : documents MinIO, règles d'accès, CMS, audit, langues, notifications.
+  - F : documents (stockage objet), règles d'accès, CMS, audit, langues, notifications.
 - [x] Service MinIO ajouté au `docker-compose` (image épinglée, healthcheck, volume, console `9001`).
 - [x] Tests d'intégration bout-en-bout des modules A → F (`ModulesIntegrationTests`).
 - [x] Tests de chargement du contexte Spring (`contextLoads`).
-- [x] Validation runtime : Flyway V1 → V12, Hibernate `ddl-auto=validate`, MinIO opérationnel.
+- [x] Validation runtime : Flyway V1 → V12, Hibernate `ddl-auto=validate`, stockage objet opérationnel.
 - [x] `./mvnw verify` vert : 7 tests, 0 échec, JAR repackagé.
 - [x] Correction de la publication CMS : `contenu_snapshot` JSONB mappé et sérialisé dans `CmsService`.
 - [x] CI mise à jour (MinIO + variables `JWT_SECRET`, `MINIO_*`, `DB_*`) dans les deux workflows.
+- [x] **Bascule complète vers Neon** : base principale (`production`), base de test (`test`)
+  et stockage objet Neon (S3) ; suppression totale de PostgreSQL/PostGIS et MinIO locaux.
+- [x] Réécriture des 3 fichiers Docker Compose (`api` seule + Caddy / Cloudflare Tunnel),
+  suppression de l'override LAN et de l'init SQL local.
+- [x] `application.yaml` sans aucun fallback local (`jdbc:postgresql://${DB_HOST}...`,
+  `sslmode=require`), HikariCP adapté au serverless (`minimum-idle: 0`, `keepalive-time`).
+- [x] Client S3/MinIO aligné sur Neon Object Storage (endpoint HTTPS externe,
+  path-style, validation stricte des identifiants, création du bucket seulement s'il est absent).
+- [x] CI (les deux workflows) et README alignés sur Neon ; plus aucun conteneur
+  PostgreSQL/MinIO local dans les runners.
+- [x] Validation réelle sans conteneur : `docker compose config` OK sur les 3 fichiers,
+  `mvnw test` vert (7 tests) contre la branche Neon `test`, démarrage `spring-boot:run`
+  avec healthcheck `UP`.
 
 ### Changelog
 
@@ -359,6 +413,9 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 | 2026-12-05 | Correction snapshot JSONB des versions CMS |
 | 2026-12-05 | Service MinIO dans docker-compose et démarrage MinIO en CI |
 | 2026-12-05 | Validation Flyway V1 → V12 + Hibernate validate sur PostgreSQL/PostGIS |
+| 2026-12-07 | Bascule 100 % Neon (base `production`/`test` + stockage objet S3) ; suppression des services locaux |
+| 2026-12-07 | Réécriture des 3 Docker Compose, Dockerfile (`curl`), MinioConfig et `application.yaml` |
+| 2026-12-07 | CI et README alignés sur Neon ; tests (7/7) et démarrage validés contre Neon |
 
 ### Prochaines étapes
 
@@ -366,4 +423,4 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 - [ ] Tests unitaires ciblés (Mockito) et mesure de couverture.
 - [ ] Jeu de données de démonstration (seed) pour les environnements de test.
 - [ ] Observabilité avancée (métriques, tracing) et alerting.
-- [ ] Durcissement production (rotation des secrets, sauvegardes, supervision MinIO).
+- [ ] Durcissement production (rotation des secrets, sauvegardes, supervision du stockage Neon).

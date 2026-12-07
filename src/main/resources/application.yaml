@@ -6,14 +6,18 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:bss_db}}
-    username: ${DB_USERNAME:bss_user}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST}:${DB_PORT:5432}/${DB_NAME:bss_db}?sslmode=${DB_SSLMODE:require}}
+    username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
-      minimum-idle: 2
-      connection-timeout: 20000
+      minimum-idle: 0
+      connection-timeout: 30000
+      idle-timeout: 60000
+      max-lifetime: 300000
+      keepalive-time: 30000
+      validation-timeout: 5000
 
   jpa:
     open-in-view: false
@@ -58,7 +62,7 @@ bss:
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
   stockage:
     minio:
-      url: ${MINIO_URL:http://localhost:9000}
+      url: ${MINIO_URL}
       access-key: ${MINIO_ACCESS_KEY}
       secret-key: ${MINIO_SECRET_KEY}
       bucket: ${MINIO_BUCKET:bss-documents-prives}
@@ -80,7 +84,7 @@ spring:
     activate:
       on-profile: test
   datasource:
-    url: ${DB_TEST_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/bss_db_test}
+    url: ${DB_TEST_URL:jdbc:postgresql://${DB_TEST_HOST}:${DB_TEST_PORT:5432}/${DB_TEST_NAME:bss_db}?sslmode=${DB_TEST_SSLMODE:require}}
     username: ${DB_TEST_USERNAME:${DB_USERNAME}}
     password: ${DB_TEST_PASSWORD:${DB_PASSWORD}}
   jpa:

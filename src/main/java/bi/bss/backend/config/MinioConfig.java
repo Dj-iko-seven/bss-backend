@@ -9,13 +9,19 @@ public class MinioConfig {
 
     @Bean
     public MinioClient minioClient(MinioProperties proprietes) {
-        String accessKey = proprietes.accessKey() == null || proprietes.accessKey().isBlank()
-                ? "minioadmin" : proprietes.accessKey();
-        String secretKey = proprietes.secretKey() == null || proprietes.secretKey().isBlank()
-                ? "minioadmin" : proprietes.secretKey();
+        exiger(proprietes.url(), "MINIO_URL");
+        exiger(proprietes.accessKey(), "MINIO_ACCESS_KEY");
+        exiger(proprietes.secretKey(), "MINIO_SECRET_KEY");
         return MinioClient.builder()
                 .endpoint(proprietes.url())
-                .credentials(accessKey, secretKey)
+                .credentials(proprietes.accessKey(), proprietes.secretKey())
                 .build();
+    }
+
+    private static void exiger(String valeur, String nom) {
+        if (valeur == null || valeur.isBlank()) {
+            throw new IllegalStateException(
+                    "La variable " + nom + " (stockage objet Neon) est obligatoire");
+        }
     }
 }

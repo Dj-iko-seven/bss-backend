@@ -7,7 +7,9 @@ COPY src ./src
 RUN mvn -B -DskipTests clean package
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
-RUN addgroup -S bss && adduser -S bss -G bss
+RUN apk add --no-cache curl \
+    && addgroup -S bss \
+    && adduser -S bss -G bss
 WORKDIR /app
 
 COPY --from=build /app/target/bss-backend-*.jar app.jar
