@@ -1,13 +1,42 @@
-# Override "acces Internet securise" via tunnel Cloudflare (aucun port publie).
+# Acces Internet via Cloudflare Tunnel : API connectee a Neon, aucun port publie.
 # Le routage (domaine -> http://api:8080) se configure dans le dashboard Cloudflare.
 # Usage : docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bss-backend:local
+    container_name: bss-backend-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: 8080
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - bss-tunnel
+
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: bss-cloudflared
     restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?La variable CLOUDFLARE_TUNNEL_TOKEN est obligatoire}
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     networks:
-      - bss-net
+      - bss-tunnel
+
+networks:
+  bss-tunnel:
+    name: bss-tunnel
+    driver: bridge

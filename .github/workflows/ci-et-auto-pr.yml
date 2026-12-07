@@ -19,21 +19,20 @@ jobs:
   verifier-backend:
     name: Build, Flyway & Tests
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgis/postgis:16-3.4-alpine
-        env:
-          POSTGRES_DB: bss_db_test
-          POSTGRES_USER: bss_user
-          POSTGRES_PASSWORD: test_password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U bss_user -d bss_db_test"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
+    env:
+      # Neon uniquement : branche "test" + stockage objet cloud. Aucun service local.
+      SPRING_PROFILES_ACTIVE: test
+      DB_TEST_HOST: ${{ secrets.DB_TEST_HOST }}
+      DB_TEST_PORT: ${{ secrets.DB_TEST_PORT || '5432' }}
+      DB_TEST_NAME: ${{ secrets.DB_TEST_NAME || 'bss_db' }}
+      DB_TEST_USERNAME: ${{ secrets.DB_TEST_USERNAME }}
+      DB_TEST_PASSWORD: ${{ secrets.DB_TEST_PASSWORD }}
+      DB_TEST_SSLMODE: ${{ secrets.DB_TEST_SSLMODE || 'require' }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET || 'ci-only-jwt-secret-key-at-least-32-characters-long' }}
+      MINIO_URL: ${{ secrets.MINIO_URL }}
+      MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
+      MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+      MINIO_BUCKET: ${{ secrets.MINIO_BUCKET || 'bss-documents-prives' }}
 
     steps:
       - name: Recuperer le code
@@ -46,42 +45,21 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Demarrer MinIO (stockage des documents)
+      - name: Verifier la configuration Neon
         run: |
-          docker run -d --name bss-minio \
-            --user 0:0 \
-            -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin \
-            -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            alpine/minio:RELEASE.2025-10-15T17-29-55Z server /data
-          for i in $(seq 1 30); do
-            if curl -sf http://localhost:9000/minio/health/live; then
-              echo "MinIO pret"
-              exit 0
+          manquant=0
+          for variable in DB_TEST_HOST DB_TEST_USERNAME DB_TEST_PASSWORD MINIO_URL MINIO_ACCESS_KEY MINIO_SECRET_KEY; do
+            if [ -z "${!variable}" ]; then
+              echo "::error::Secret GitHub manquant ou vide : $variable"
+              manquant=1
             fi
-            sleep 2
           done
-          echo "MinIO ne repond pas" >&2
-          docker logs bss-minio
-          exit 1
+          if [ "$manquant" -ne 0 ]; then
+            echo "Configurez les secrets Neon (branche test + stockage objet) dans le depot."
+            exit 1
+          fi
 
       - name: Compiler et lancer les tests + Flyway
-        env:
-          SPRING_PROFILES_ACTIVE: test
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/bss_db_test
-          SPRING_DATASOURCE_USERNAME: bss_user
-          SPRING_DATASOURCE_PASSWORD: test_password
-          DB_HOST: localhost
-          DB_PORT: 5432
-          DB_TEST_URL: jdbc:postgresql://localhost:5432/bss_db_test
-          DB_TEST_USERNAME: bss_user
-          DB_TEST_PASSWORD: test_password
-          DB_PASSWORD: test_password
-          JWT_SECRET: BssBackend2026CleSecreteWindowsLocal32Caracteres
-          MINIO_URL: http://localhost:9000
-          MINIO_ACCESS_KEY: minioadmin
-          MINIO_SECRET_KEY: minioadmin123
-          MINIO_BUCKET: bss-documents-prives
         run: |
           chmod +x ./mvnw
           ./mvnw verify

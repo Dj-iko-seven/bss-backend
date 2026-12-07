@@ -1,13 +1,37 @@
-# Override "acces Internet securise" via reverse proxy HTTPS (Caddy).
-# Expose uniquement 80/443. Aucun port base de donnees n'est publie.
+# Production : API connectee a Neon, exposee uniquement via Caddy (HTTPS).
+# Aucun port base de donnees / stockage n'est publie. Reseau interne dedie.
 # Usage : docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bss-backend:local
+    container_name: bss-backend-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - bss-internal
+
   caddy:
     image: caddy:2-alpine
     container_name: bss-caddy
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     ports:
       - "80:80"
       - "443:443"
@@ -16,13 +40,18 @@ services:
       ACME_EMAIL: ${ACME_EMAIL:?La variable ACME_EMAIL est obligatoire}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - bss_caddy_data:/data
-      - bss_caddy_config:/config
+      - caddy_data:/data
+      - caddy_config:/config
     networks:
-      - bss-net
+      - bss-internal
+
+networks:
+  bss-internal:
+    name: bss-internal
+    driver: bridge
 
 volumes:
-  bss_caddy_data:
+  caddy_data:
     name: bss_caddy_data
-  bss_caddy_config:
+  caddy_config:
     name: bss_caddy_config
