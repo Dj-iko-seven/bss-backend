@@ -23,7 +23,7 @@ import java.util.List;
 public class AdministrateurPublicController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('ADMIN_PUBLIC_VALIDER','ADMIN_PUBLIC_DEMANDE_EXAMINER','UTILISATEUR_CONSULTER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('PUBLIC_AGENT_VALIDER','PUBLIC_AGENT_DEMANDE_EXAMINER','UTILISATEUR_CONSULTER','UTILISATEUR_MODIFIER')";
 
     private final AdministrateurPublicService administrateurService;
 
@@ -87,7 +87,7 @@ public class AdministrateurPublicController {
     }
 
     @PostMapping("/demandes/{id}/decisions")
-    @PreAuthorize(GESTION)
+    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
     public AdministrateurPublicDtos.DemandeReponse decider(
             @PathVariable Long id,
             @Valid @RequestBody AdministrateurPublicDtos.DecisionRequete requete) {
@@ -95,13 +95,13 @@ public class AdministrateurPublicController {
     }
 
     @GetMapping("/moi")
-    @PreAuthorize("hasRole('ADMIN_PUBLIC')")
+    @PreAuthorize("hasRole('PUBLIC_AGENT')")
     public AdministrateurPublicDtos.ProfilReponse profilCourant() {
         return administrateurService.profilCourant();
     }
 
     @PutMapping("/moi")
-    @PreAuthorize("hasRole('ADMIN_PUBLIC')")
+    @PreAuthorize("hasRole('PUBLIC_AGENT')")
     public AdministrateurPublicDtos.ProfilReponse mettreAJourProfil(
             @Valid @RequestBody AdministrateurPublicDtos.ProfilRequete requete) {
         return administrateurService.mettreAJourProfil(requete);

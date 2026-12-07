@@ -2,6 +2,8 @@ package bi.bss.backend.securite.dto;
 
 import bi.bss.backend.enums.CodeRole;
 import bi.bss.backend.enums.StatutCompte;
+import bi.bss.backend.enums.TypeInscription;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -42,6 +44,43 @@ public final class AuthDtos {
             @Size(max = 30) String telephone,
             @Size(max = 255) String adresse,
             String codeLangue
+    ) {
+    }
+
+    public record InscriptionAgentPublicRequete(
+            @NotBlank @Email String email,
+            @NotBlank @Size(min = 8, max = 100) String motDePasse,
+            @NotBlank @Size(max = 100) String prenom,
+            @NotBlank @Size(max = 100) String nom,
+            @Size(max = 30) String telephone,
+            @NotNull Long institutionId,
+            @NotBlank @Size(max = 150) String fonction,
+            @Size(max = 150) String serviceDepartement,
+            @Size(max = 30) String telephoneProfessionnel,
+            @Size(max = 255) String emailProfessionnel,
+            String responsabilites,
+            String codeLangue
+    ) {
+    }
+
+    public record InscriptionUnifieeRequete(
+            @NotNull TypeInscription typeCompte,
+            @Valid InscriptionCitoyenRequete citoyen,
+            @Valid InscriptionEntrepriseRequete entreprise,
+            @Valid InscriptionAgentPublicRequete agentPublic
+    ) {
+    }
+
+    public record OptionInscription(
+            TypeInscription type,
+            String libelle
+    ) {
+    }
+
+    public record InscriptionReponse(
+            UtilisateurReponse utilisateur,
+            Long demandeId,
+            String statutDemande
     ) {
     }
 

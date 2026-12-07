@@ -40,6 +40,17 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.inscrireEntreprise(requete));
     }
 
+    @GetMapping("/inscription/options")
+    public List<AuthDtos.OptionInscription> optionsInscription() {
+        return authService.optionsInscription();
+    }
+
+    @PostMapping("/inscription")
+    public ResponseEntity<AuthDtos.InscriptionReponse> inscrire(
+            @Valid @RequestBody AuthDtos.InscriptionUnifieeRequete requete) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authService.inscrire(requete));
+    }
+
     @PostMapping("/connexion")
     public AuthDtos.JetonReponse connecter(@Valid @RequestBody AuthDtos.ConnexionRequete requete,
                                            HttpServletRequest httpRequete) {

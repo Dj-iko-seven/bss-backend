@@ -291,7 +291,7 @@ class ModulesIntegrationTests {
         Rep<Map<String, Object>> moi = obtenir("/api/auth/moi", nouveauJeton);
         assertEquals(200, moi.statut(), message(moi));
         List<?> roles = (List<?>) moi.corps().get("roles");
-        assertTrue(roles.contains("ADMIN_PUBLIC"));
+        assertTrue(roles.contains("PUBLIC_AGENT"));
 
         Rep<Map<String, Object>> profil = obtenir("/api/admin-public/moi", nouveauJeton);
         assertEquals(200, profil.statut(), message(profil));
@@ -418,6 +418,38 @@ class ModulesIntegrationTests {
         Rep<List<Map<String, Object>>> notifications = obtenirListe("/api/notifications", citoyenToken);
         assertEquals(200, notifications.statut(), message(notifications));
         assertFalse(notifications.corps().isEmpty());
+    }
+
+    @Test
+    @Order(7)
+    void moduleA_inscriptionUnifieeTroisChoix() {
+        Rep<List<Map<String, Object>>> options = obtenirListe("/api/auth/inscription/options", null);
+        assertEquals(200, options.statut(), message(options));
+        assertEquals(3, options.corps().size());
+        assertTrue(options.corps().stream().noneMatch(
+                option -> "SUPER_ADMINISTRATEUR".equals(option.get("type"))));
+
+        String emailAgent = "agent.signup." + suffix + "@bss.test";
+        Rep<Map<String, Object>> inscription = poster("/api/auth/inscription", null,
+                corps("typeCompte", "PUBLIC_AGENT",
+                        "agentPublic", corps(
+                                "email", emailAgent,
+                                "motDePasse", MOT_DE_PASSE,
+                                "prenom", "Agent",
+                                "nom", "Smoke",
+                                "telephone", "+25779000011",
+                                "institutionId", institutionId,
+                                "fonction", "Agent public",
+                                "serviceDepartement", "Service informatique",
+                                "codeLangue", "FR")));
+        assertEquals(201, inscription.statut(), message(inscription));
+        assertEquals("EN_ATTENTE", inscription.corps().get("statutDemande"));
+
+        String jetonAgent = seConnecter(emailAgent);
+        Rep<Map<String, Object>> moi = obtenir("/api/auth/moi", jetonAgent);
+        assertEquals(200, moi.statut(), message(moi));
+        List<?> roles = (List<?>) moi.corps().get("roles");
+        assertTrue(roles == null || roles.isEmpty());
     }
 
     private void creerUtilisateurAvecRole(String email, CodeRole codeRole) {

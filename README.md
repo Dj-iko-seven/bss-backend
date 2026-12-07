@@ -40,7 +40,7 @@ Périmètre fonctionnel couvert par le backend, depuis l'initialisation du proje
 - référentiel géographique (provinces, communes, zones, collines) ;
 - institutions et catalogue de services publics (procédures, étapes, exigences,
   horaires, contacts, informations officielles) ;
-- demandes et gestion des administrateurs publics ;
+- demandes et gestion des agents publics ;
 - assistance / réclamations avec messages et historique ;
 - gestion documentaire (dépôt, téléchargement, règles d'accès) ;
 - notifications, CMS de la page d'accueil, traductions multilingues ;
@@ -88,7 +88,7 @@ Organisation par domaine métier sous `src/main/java/bi/bss/backend` :
 | `geographie` | Provinces, communes, zones, collines, localisations |
 | `institution` | Institutions publiques |
 | `service` | Catégories, services publics, procédures, étapes, exigences, documents, horaires, contacts, informations officielles |
-| `administrateur` | Demandes et profils d'administrateurs publics, vérifications, décisions |
+| `administrateur` | Demandes et profils d'agents publics, vérifications, décisions |
 | `assistance` | Demandes d'assistance, messages, pièces jointes, historique des statuts |
 | `document` | Types de documents, documents, règles d'accès |
 | `notification` | Notifications, préférences, modèles, envois, historique |
@@ -108,10 +108,10 @@ contrôle d'accès, audit et notifications).
 
 | Domaine | Fonctionnalités réalisées |
 |---|---|
-| A — Sécurité / Identité | Inscription citoyen/entreprise, connexion JWT, déconnexion, mot de passe oublié, rôles et permissions, sessions, vérification email/téléphone |
+| A — Sécurité / Identité | Inscription unifiée (citoyen/entreprise/agent public), connexion JWT, déconnexion, mot de passe oublié, rôles et permissions, sessions, vérification email/téléphone |
 | B — Géographie / Profils | CRUD provinces/communes/zones/collines, localisation du citoyen, compétences, profils citoyen et entreprise, vérifications et décisions |
 | C — Services publics | Catégories, services, procédures, étapes, exigences, horaires, contacts, informations officielles, publication |
-| D — Administrateurs publics | Demandes d'administration publique, vérifications, décisions, promotion automatique en `ADMIN_PUBLIC` |
+| D — Agents publics | Demandes d'agent public, vérifications, décisions, promotion automatique en `PUBLIC_AGENT` |
 | E — Assistance | Demandes/réclamations, messages publics ou internes, historique des statuts |
 | F — Documents / CMS / Audit / Langues | Types de documents, dépôt et téléchargement (Neon Object Storage), règles d'accès, CMS (pages/sections/cartes/médias/versions), audit et journaux, notifications, langues et traductions |
 
@@ -141,11 +141,12 @@ Migrations Flyway dans `src/main/resources/db/migration` (V1 → V12) :
 | `V5` | Documents et règles d'accès |
 | `V6` | Profils et compétences (citoyen, entreprise, spécialités, vérifications) |
 | `V7` | Institutions et services publics (catégories, services, procédures, étapes, exigences, documents, horaires, contacts, informations officielles) |
-| `V8` | Administrateurs publics (demandes, vérifications, décisions, documents, profils) |
+| `V8` | Agents publics (demandes, vérifications, décisions, documents, profils) |
 | `V9` | Assistance et réclamations (demandes, messages, pièces jointes, historique) |
 | `V10` | CMS — page d'accueil (pages, sections, cartes, médias, versions) |
 | `V11` | Notifications (notifications, préférences, modèles, envois, historique) |
 | `V12` | Audit et journaux (journaux d'activité, événements d'audit et de sécurité) |
+| `V13` | Renommage du rôle `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
 
 Hibernate est configuré en `ddl-auto: validate` : le schéma est géré exclusivement
 par Flyway, jamais par Hibernate.
@@ -300,9 +301,10 @@ Prérequis : accès à la branche Neon `test` et variables `DB_TEST_*`, `MINIO_*
 ./mvnw verify
 ```
 
-`ModulesIntegrationTests` couvre : authentification/RBAC, géographie et profils,
-services publics/procédures, demandes administrateur public, assistance, documents
-(Neon Object Storage), règles d'accès, CMS, audit, langues et notifications.
+`ModulesIntegrationTests` couvre : authentification/RBAC, inscription unifiée
+(citoyen/entreprise/agent public), géographie et profils, services publics/procédures,
+demandes d'agent public, assistance, documents (Neon Object Storage), règles d'accès,
+CMS, audit, langues et notifications.
 
 ---
 
@@ -377,14 +379,14 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
   - A : sécurité, authentification, rôles/permissions ;
   - B : géographie, profils citoyen/entreprise, vérifications ;
   - C : services publics, procédures, étapes, exigences, informations officielles ;
-  - D : demandes et profils administrateur public, vérifications, décisions ;
+  - D : inscription unifiée et demandes d'agent public, vérifications, décisions ;
   - E : assistance, messages, historique ;
   - F : documents (stockage objet), règles d'accès, CMS, audit, langues, notifications.
 - [x] Service MinIO ajouté au `docker-compose` (image épinglée, healthcheck, volume, console `9001`).
 - [x] Tests d'intégration bout-en-bout des modules A → F (`ModulesIntegrationTests`).
 - [x] Tests de chargement du contexte Spring (`contextLoads`).
-- [x] Validation runtime : Flyway V1 → V12, Hibernate `ddl-auto=validate`, stockage objet opérationnel.
-- [x] `./mvnw verify` vert : 7 tests, 0 échec, JAR repackagé.
+- [x] Validation runtime : Flyway V1 → V13, Hibernate `ddl-auto=validate`, stockage objet opérationnel.
+- [x] `./mvnw verify` vert : 8 tests, 0 échec, JAR repackagé.
 - [x] Correction de la publication CMS : `contenu_snapshot` JSONB mappé et sérialisé dans `CmsService`.
 - [x] CI mise à jour (MinIO + variables `JWT_SECRET`, `MINIO_*`, `DB_*`) dans les deux workflows.
 - [x] **Bascule complète vers Neon** : base principale (`production`), base de test (`test`)
@@ -398,8 +400,15 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 - [x] CI (les deux workflows) et README alignés sur Neon ; plus aucun conteneur
   PostgreSQL/MinIO local dans les runners.
 - [x] Validation réelle sans conteneur : `docker compose config` OK sur les 3 fichiers,
-  `mvnw test` vert (7 tests) contre la branche Neon `test`, démarrage `spring-boot:run`
+  `mvnw test` vert (8 tests) contre la branche Neon `test`, démarrage `spring-boot:run`
   avec healthcheck `UP`.
+- [x] Alignement sur le cahier des charges Étudiant 1 : rôle `PUBLIC_AGENT` (« Agent public »),
+  permissions et type de document renommés par la migration `V13`.
+- [x] Inscription unifiée à 3 choix : `GET /api/auth/inscription/options` et
+  `POST /api/auth/inscription` (citoyen, entreprise, agent public) ; les anciens endpoints
+  `/inscription/citoyen` et `/inscription/entreprise` restent compatibles.
+- [x] Validation des demandes d'agent public réservée à `SUPER_ADMINISTRATEUR`, avec
+  interdiction d'auto-approbation ; test d'intégration dédié à l'inscription unifiée.
 
 ### Changelog
 
@@ -415,7 +424,10 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 | 2026-12-05 | Validation Flyway V1 → V12 + Hibernate validate sur PostgreSQL/PostGIS |
 | 2026-12-07 | Bascule 100 % Neon (base `production`/`test` + stockage objet S3) ; suppression des services locaux |
 | 2026-12-07 | Réécriture des 3 Docker Compose, Dockerfile (`curl`), MinioConfig et `application.yaml` |
-| 2026-12-07 | CI et README alignés sur Neon ; tests (7/7) et démarrage validés contre Neon |
+| 2026-12-07 | CI et README alignés sur Neon ; tests (8/8) et démarrage validés contre Neon |
+| 2026-12-07 | Migration `V13` : `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
+| 2026-12-07 | Inscription unifiée à 3 choix (`/options` + `POST /api/auth/inscription`) ; création de la demande d'agent public en `EN_ATTENTE` sans rôle |
+| 2026-12-07 | Décision d'agent public réservée à `SUPER_ADMINISTRATEUR` + garde anti auto-approbation ; test d'intégration ajouté |
 
 ### Prochaines étapes
 
