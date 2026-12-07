@@ -2,7 +2,7 @@ package bi.bss.backend.enums;
 
 public enum CodeRole {
     SUPER_ADMINISTRATEUR,
-    ADMIN_PUBLIC,
+    PUBLIC_AGENT,
     ENTREPRISE,
     CITOYEN
 }

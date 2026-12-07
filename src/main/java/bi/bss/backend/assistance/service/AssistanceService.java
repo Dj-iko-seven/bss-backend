@@ -293,7 +293,7 @@ public class AssistanceService {
     private void verifierProprietaireOuAdmin(DemandeAssistance demande) {
         Long utilisateurId = SecuriteUtils.utilisateurId();
         boolean proprietaire = demande.getUtilisateur().getId().equals(utilisateurId);
-        boolean admin = SecuriteUtils.aAuthority("ADMIN_PUBLIC_VALIDER")
+        boolean admin = SecuriteUtils.aAuthority("PUBLIC_AGENT_VALIDER")
                 || SecuriteUtils.aRole("SUPER_ADMINISTRATEUR");
         if (!proprietaire && !admin) {
             throw new AccesRefuseException("Acces refuse a cette demande");

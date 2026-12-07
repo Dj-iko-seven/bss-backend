@@ -25,7 +25,7 @@ import java.util.List;
 public class AssistanceController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('ASSISTANCE_REPONDRE','ADMIN_PUBLIC_VALIDER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('ASSISTANCE_REPONDRE','PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')";
 
     private final AssistanceService assistanceService;
 

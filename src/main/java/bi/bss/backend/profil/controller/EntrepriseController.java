@@ -53,14 +53,14 @@ public class EntrepriseController {
     }
 
     @PostMapping("/{id}/verifications")
-    @PreAuthorize("hasAnyAuthority('ADMIN_PUBLIC_VALIDER','UTILISATEUR_MODIFIER')")
+    @PreAuthorize("hasAnyAuthority('PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')")
     public CitoyenDtos.ProfilEntrepriseReponse verifier(@PathVariable Long id,
                                                         @Valid @RequestBody CitoyenDtos.VerificationEntrepriseRequete requete) {
         return entrepriseService.verifier(id, requete);
     }
 
     @PostMapping("/{id}/decisions")
-    @PreAuthorize("hasAnyAuthority('ADMIN_PUBLIC_VALIDER','UTILISATEUR_MODIFIER')")
+    @PreAuthorize("hasAnyAuthority('PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')")
     public CitoyenDtos.ProfilEntrepriseReponse decider(@PathVariable Long id,
                                                        @Valid @RequestBody CitoyenDtos.DecisionEntrepriseRequete requete) {
         return entrepriseService.decider(id, requete);

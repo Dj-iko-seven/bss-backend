@@ -96,7 +96,7 @@ public class AdministrateurPublicService {
         demande.setStatut(StatutDemandeAdminPublic.EN_ATTENTE);
         demande.setCreePar(utilisateur.getId());
         demande = demandeRepository.save(demande);
-        auditService.auditer(utilisateur, "SOUMISSION_DEMANDE_ADMIN_PUBLIC",
+        auditService.auditer(utilisateur, "SOUMISSION_DEMANDE_PUBLIC_AGENT",
                 "demande_administrateur_public", demande.getId());
         return mapperDemande(demande);
     }
@@ -162,7 +162,7 @@ public class AdministrateurPublicService {
         }
         demande.setModifiePar(verificateur.getId());
         demande = demandeRepository.save(demande);
-        auditService.auditer(verificateur, "VERIFICATION_DEMANDE_ADMIN_PUBLIC",
+        auditService.auditer(verificateur, "VERIFICATION_DEMANDE_PUBLIC_AGENT",
                 "demande_administrateur_public", demande.getId());
         return mapperDemande(demande);
     }
@@ -172,6 +172,14 @@ public class AdministrateurPublicService {
             Long demandeId, AdministrateurPublicDtos.DecisionRequete requete) {
         DemandeAdministrateurPublic demande = chargerDemande(demandeId);
         Utilisateur decideur = utilisateurCourant();
+
+        if (!SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+            throw new AccesRefuseException(
+                    "Seul un super administrateur peut decider d'une demande agent public");
+        }
+        if (demande.getUtilisateur().getId().equals(decideur.getId())) {
+            throw new AccesRefuseException("Un utilisateur ne peut pas decider de sa propre demande");
+        }
 
         DecisionAdministrateurPublic decision = new DecisionAdministrateurPublic();
         decision.setDemande(demande);
@@ -185,7 +193,7 @@ public class AdministrateurPublicService {
                 demande.setStatut(StatutDemandeAdminPublic.APPROUVEE);
                 demande.setMotifRejet(null);
                 creerOuMettreAJourProfil(demande);
-                authService.attribuerRole(demande.getUtilisateur(), CodeRole.ADMIN_PUBLIC);
+                authService.attribuerRole(demande.getUtilisateur(), CodeRole.PUBLIC_AGENT);
             }
             case REJETEE -> {
                 demande.setStatut(StatutDemandeAdminPublic.REJETEE);
@@ -204,9 +212,9 @@ public class AdministrateurPublicService {
             case INFORMATIONS_COMPLEMENTAIRES_REQUISES ->
                     "Des informations complementaires sont requises pour votre demande.";
         };
-        notificationService.envoyer(demande.getUtilisateur(), "DEMANDE_ADMIN_PUBLIC",
+        notificationService.envoyer(demande.getUtilisateur(), "DEMANDE_PUBLIC_AGENT",
                 "Decision sur votre demande", message);
-        auditService.auditer(decideur, "DECISION_DEMANDE_ADMIN_PUBLIC",
+        auditService.auditer(decideur, "DECISION_DEMANDE_PUBLIC_AGENT",
                 "demande_administrateur_public", demande.getId());
         return mapperDemande(demande);
     }
