@@ -3,6 +3,8 @@ package bi.bss.backend.securite.controller;
 import bi.bss.backend.common.dto.MessageResponse;
 import bi.bss.backend.securite.dto.AuthDtos;
 import bi.bss.backend.securite.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/auth")
+@Tag(name = "Authentification", description = "Inscription, connexion, sessions, vérification et mot de passe.")
 public class AuthController {
 
     private final AuthService authService;
@@ -28,12 +31,14 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @Operation(summary = "Inscription citoyen")
     @PostMapping("/inscription/citoyen")
     public ResponseEntity<AuthDtos.UtilisateurReponse> inscrireCitoyen(
             @Valid @RequestBody AuthDtos.InscriptionCitoyenRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.inscrireCitoyen(requete));
     }
 
+    @Operation(summary = "Inscription entreprise")
     @PostMapping("/inscription/entreprise")
     public ResponseEntity<AuthDtos.UtilisateurReponse> inscrireEntreprise(
             @Valid @RequestBody AuthDtos.InscriptionEntrepriseRequete requete) {
@@ -51,6 +56,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.inscrire(requete));
     }
 
+    @Operation(summary = "Connexion (JWT)")
     @PostMapping("/connexion")
     public AuthDtos.JetonReponse connecter(@Valid @RequestBody AuthDtos.ConnexionRequete requete,
                                            HttpServletRequest httpRequete) {
