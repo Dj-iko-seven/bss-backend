@@ -1,0 +1,56 @@
+package bi.bss.backend.opportunite.publication.controller;
+
+import bi.bss.backend.opportunite.publication.dto.CreerOpportuniteRequest;
+import bi.bss.backend.opportunite.publication.dto.OpportuniteResponse;
+import bi.bss.backend.opportunite.publication.service.OpportuniteService;
+import bi.bss.backend.securite.security.UtilisateurPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/opportunites")
+@RequiredArgsConstructor
+@Tag(name = "Opportunités", description = "Publication et consultation d’opportunités.")
+public class OpportuniteController {
+
+    private final OpportuniteService opportuniteService;
+
+    @Operation(summary = "Lister opportunités publiées")
+    @GetMapping
+    public Page<OpportuniteResponse> lister(Pageable pageable) {
+        return opportuniteService.listerPubliees(pageable);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("isAuthenticated()")
+    public OpportuniteResponse creer(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @Valid @RequestBody CreerOpportuniteRequest request
+    ) {
+        return opportuniteService.creer(principal.getId(), request);
+    }
+
+    @PostMapping("/{id}/publier")
+    @PreAuthorize("isAuthenticated()")
+    public OpportuniteResponse publier(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @PathVariable Long id
+    ) {
+        return opportuniteService.publier(principal.getId(), id);
+    }
+}

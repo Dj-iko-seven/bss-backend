@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-@RestController
+@RestController("entrepriseProfilController")
 @RequestMapping("/api/entreprises")
 public class EntrepriseController {
 

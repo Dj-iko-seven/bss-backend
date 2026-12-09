@@ -47,6 +47,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/inscription", "/api/auth/inscription/**", "/api/auth/connexion",
                                 "/api/auth/mot-de-passe/**", "/api/auth/deconnexion").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
