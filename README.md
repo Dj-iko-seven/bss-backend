@@ -44,7 +44,13 @@ Périmètre fonctionnel couvert par le backend, depuis l'initialisation du proje
 - assistance / réclamations avec messages et historique ;
 - gestion documentaire (dépôt, téléchargement, règles d'accès) ;
 - notifications, CMS de la page d'accueil, traductions multilingues ;
-- audit, journaux d'activité et événements de sécurité.
+- audit, journaux d'activité et événements de sécurité ;
+- profils entreprises étendus (activités, spécialités, zones d'intervention) et
+  workflow de vérification entreprise ;
+- place de marché (BSS Market) : produits, images, favoris, signalements, modération ;
+- abonnements, paiements Mobile Money (Lumicash/Ecocash), remboursements et webhooks ;
+- opportunités et candidatures, appels d'offres ;
+- profils professionnels, recommandations, statistiques et géolocalisation publique.
 
 La chronologie complète du projet (de son initialisation à aujourd'hui) est
 retracée dans le [Journal des réalisations](#journal-des-réalisations).
@@ -65,11 +71,12 @@ retracée dans le [Journal des réalisations](#journal-des-réalisations).
 | Stockage objet | Neon Object Storage (S3 compatible, client `minio` 8.5.12) |
 | Validation | Spring Boot Starter Validation |
 | Monitoring | Spring Boot Actuator (`health`, `info`) |
+| Documentation API | OpenAPI 3 / Swagger UI (`springdoc-openapi` 2.8.6) |
 | Outils | Lombok |
 
 Dépendances principales (voir `pom.xml`) : `actuator`, `data-jpa`, `flyway`,
-`security`, `validation`, `webmvc`, `postgresql`, `lombok`, `jjwt-api/impl/jackson`,
-`minio`.
+`security`, `validation`, `webmvc`, `postgresql`, `lombok`, `springdoc-openapi`,
+`jjwt-api/impl/jackson`, `minio`.
 
 Aucune base PostgreSQL ni stockage MinIO local n'est utilisé : **tout est hébergé
 sur Neon** (base de données et stockage objet), en développement, en CI et en
@@ -95,6 +102,17 @@ Organisation par domaine métier sous `src/main/java/bi/bss/backend` :
 | `cms` | Pages, sections, cartes, médias, versions CMS |
 | `audit` | Journaux d'activité, événements d'audit et de sécurité |
 | `langue` | Langues, traductions, préférences de langue |
+| `entreprise` | Profil entreprise étendu : activités, spécialités, zones d'intervention |
+| `verificationentreprise` | Workflow de vérification entreprise : demandes, documents, historique, décisions |
+| `marche` | BSS Market : catégories, produits, images, favoris, signalements, modération |
+| `abonnement` | Formules d'abonnement (STARTER/BUSINESS/PREMIUM) et souscriptions |
+| `paiement` | Transactions, remboursements, webhooks et simulation Mobile Money |
+| `opportunite` | Opportunités et candidatures |
+| `appeldoffres` | Appels d'offres (publication, clôture) |
+| `profilprofessionnel` | Profils professionnels et expériences |
+| `recommandation` | Recommandations personnalisées (`/api/recommandations/pour-moi`) |
+| `statistique` | Tableau de bord statistique (`/api/statistiques/tableau-de-bord`) |
+| `geolocalisation` | Endpoints publics de géolocalisation (provinces, communes) |
 | `enums` | Énumérations métier (statuts, types, décisions, rôles, etc.) |
 
 Chaque module suit la structure `entity/` + `repository/` (couche JPA) et, pour
@@ -114,6 +132,13 @@ contrôle d'accès, audit et notifications).
 | D — Agents publics | Demandes d'agent public, vérifications, décisions, promotion automatique en `PUBLIC_AGENT` |
 | E — Assistance | Demandes/réclamations, messages publics ou internes, historique des statuts |
 | F — Documents / CMS / Audit / Langues | Types de documents, dépôt et téléchargement (Neon Object Storage), règles d'accès, CMS (pages/sections/cartes/médias/versions), audit et journaux, notifications, langues et traductions |
+| G — Entreprise étendue | Profil entreprise (`/api/entreprises/me`), activités, spécialités, zones d'intervention |
+| H — Vérification entreprise | Demandes de vérification, documents, historique et décisions (`/api/verifications-entreprises`) |
+| I — BSS Market | Catégories, produits, images, favoris, signalements et modération (`/api/marche/**`) |
+| J — Abonnements | Formules `STARTER`/`BUSINESS`/`PREMIUM`, souscription (`/api/abonnements`) |
+| K — Paiements | Transactions, remboursements, webhooks et simulation Mobile Money Lumicash/Ecocash (`/api/paiements`, `/api/payments`) |
+| L — Opportunités / Appels d'offres | Publication d'opportunités et de candidatures (`/api/opportunites`), appels d'offres (`/api/appels-offres`) |
+| M — Profils pro / Reco / Stats | Profils professionnels, recommandations personnalisées, tableau de bord statistique, géolocalisation publique |
 
 ---
 
@@ -130,7 +155,7 @@ Aucune base PostgreSQL locale n'est utilisée. La connexion se fait toujours via
 un endpoint Neon (`*.neon.tech`) en `sslmode=require`, avec un pool HikariCP
 adapté au serverless (`minimum-idle: 0`, `keepalive-time`).
 
-Migrations Flyway dans `src/main/resources/db/migration` (V1 → V12) :
+Migrations Flyway dans `src/main/resources/db/migration` (V1 → V24) :
 
 | Version | Contenu |
 |---|---|
@@ -147,6 +172,17 @@ Migrations Flyway dans `src/main/resources/db/migration` (V1 → V12) :
 | `V11` | Notifications (notifications, préférences, modèles, envois, historique) |
 | `V12` | Audit et journaux (journaux d'activité, événements d'audit et de sécurité) |
 | `V13` | Renommage du rôle `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
+| `V14` | Entreprises : secteurs d'activité, activités, spécialités et zones d'intervention |
+| `V15` | Workflow de vérification entreprise : demandes, documents et historique des décisions |
+| `V16` | BSS Market : catégories de produits, produits et images |
+| `V17` | BSS Market : favoris, signalements de produits et modération |
+| `V18` | Abonnements : formules `STARTER`/`BUSINESS`/`PREMIUM` et souscriptions |
+| `V19` | Paiements : transactions de paiement et remboursements |
+| `V20` | Opportunités : catégories d'opportunités et opportunités |
+| `V21` | Appels d'offres |
+| `V22` | Profils professionnels, expériences et recommandations |
+| `V23` | Simulation Mobile Money (Lumicash/Ecocash) : table `transactions` |
+| `V24` | Ajout de `reference_interne` + index unique sur `transactions_paiement` (idempotence webhook) |
 
 Hibernate est configuré en `ddl-auto: validate` : le schéma est géré exclusivement
 par Flyway, jamais par Hibernate.
@@ -161,6 +197,7 @@ par Flyway, jamais par Hibernate.
 - Gestion des **sessions utilisateurs**.
 - **Vérification email et téléphone**.
 - **Réinitialisation de mot de passe** via jetons dédiés.
+- **Documentation OpenAPI/Swagger** exposée en lecture publique (`/swagger-ui`, `/v3/api-docs`), avec schéma d'authentification bearer JWT.
 - Monitoring Actuator limité à `health` et `info`.
 
 ---
@@ -409,6 +446,24 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
   `/inscription/citoyen` et `/inscription/entreprise` restent compatibles.
 - [x] Validation des demandes d'agent public réservée à `SUPER_ADMINISTRATEUR`, avec
   interdiction d'auto-approbation ; test d'intégration dédié à l'inscription unifiée.
+- [x] Profil entreprise étendu : activités, spécialités et zones d'intervention
+  (`/api/entreprises/me/...`).
+- [x] Workflow de vérification entreprise : création de demandes, attachement de
+  documents, historique et décision (`/api/verifications-entreprises`).
+- [x] Place de marché BSS Market : catégories, produits, images, favoris,
+  signalements et modération (`/api/marche/**`).
+- [x] Abonnements (formules `STARTER`/`BUSINESS`/`PREMIUM` + souscriptions).
+- [x] Paiements : transactions, remboursements, webhooks et simulation Mobile Money
+  Lumicash/Ecocash (idempotence via `reference_interne`).
+- [x] Opportunités et candidatures, appels d'offres.
+- [x] Profils professionnels, recommandations personnalisées, tableau de bord
+  statistique et géolocalisation publique.
+- [x] Migrations Flyway **V14 → V24** pour l'ensemble des modules complémentaires.
+- [x] Documentation des endpoints via **OpenAPI/Swagger** (`springdoc-openapi`), avec
+  autorisation des endpoints de documentation dans `SecurityConfig`.
+- [x] Correction du conflit de démarrage des beans `EntrepriseController`
+  (noms de beans distincts pour les modules `profil` et `entreprise`).
+- [x] `.gitignore` complété (logs de crash JVM `hs_err_pid*.log`, `replay_pid*.log`).
 
 ### Changelog
 
@@ -428,10 +483,13 @@ Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
 | 2026-12-07 | Migration `V13` : `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
 | 2026-12-07 | Inscription unifiée à 3 choix (`/options` + `POST /api/auth/inscription`) ; création de la demande d'agent public en `EN_ATTENTE` sans rôle |
 | 2026-12-07 | Décision d'agent public réservée à `SUPER_ADMINISTRATEUR` + garde anti auto-approbation ; test d'intégration ajouté |
+| 2026-12-09 | Modules complémentaires : entreprise étendue, vérification entreprise, BSS Market, abonnements, paiements, opportunités, appels d'offres, profils professionnels, recommandations, statistiques, géolocalisation |
+| 2026-12-09 | Migrations Flyway `V14` → `V24` |
+| 2026-12-09 | Documentation OpenAPI/Swagger (`springdoc-openapi` 2.8.6) et endpoints de documentation publics |
+| 2026-12-09 | Correctif démarrage : conflit de beans `EntrepriseController` (noms distincts) |
 
 ### Prochaines étapes
 
-- [ ] Documentation des endpoints (OpenAPI/Swagger).
 - [ ] Tests unitaires ciblés (Mockito) et mesure de couverture.
 - [ ] Jeu de données de démonstration (seed) pour les environnements de test.
 - [ ] Observabilité avancée (métriques, tracing) et alerting.
