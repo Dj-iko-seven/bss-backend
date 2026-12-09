@@ -36,3 +36,8 @@ build/
 .env
 .env.*
 !.env.example
+
+### Logs / crash JVM ###
+*.log
+hs_err_pid*.log
+replay_pid*.log

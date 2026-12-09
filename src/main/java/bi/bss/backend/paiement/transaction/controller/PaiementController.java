@@ -1,0 +1,49 @@
+package bi.bss.backend.paiement.transaction.controller;
+
+import bi.bss.backend.paiement.transaction.dto.InitierPaiementRequest;
+import bi.bss.backend.paiement.transaction.entity.TransactionPaiement;
+import bi.bss.backend.paiement.transaction.service.PaiementService;
+import bi.bss.backend.securite.security.UtilisateurPrincipal;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/paiements")
+@RequiredArgsConstructor
+@PreAuthorize("isAuthenticated()")
+@Tag(name = "Paiements (Abonnements)", description = "Initiation/confirmation de paiements liés aux abonnements (flux interne).")
+public class PaiementController {
+
+    private final PaiementService service;
+
+    @Operation(summary = "Initier un paiement d’abonnement")
+    @PostMapping("/initier")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TransactionPaiement initier(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @Valid @RequestBody InitierPaiementRequest request
+    ) {
+        return service.initier(principal.getId(), request);
+    }
+
+    @Operation(summary = "Confirmer SUCCESS (dev/test)", description = "À remplacer par un webhook provider en production.")
+    @PostMapping("/{transactionId}/confirmer-succes")
+    public TransactionPaiement confirmerSucces(
+            @PathVariable Long transactionId,
+            @RequestParam(required = false) String referenceProvider
+    ) {
+        return service.confirmerSucces(transactionId, referenceProvider);
+    }
+}
