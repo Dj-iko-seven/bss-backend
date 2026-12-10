@@ -14,6 +14,9 @@ permissions:
   contents: read
   pull-requests: read
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 jobs:
   secret-scan:
     name: Gitleaks Secret Detection
@@ -49,6 +52,10 @@ jobs:
       MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
       MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
       MINIO_BUCKET: ${{ secrets.MINIO_BUCKET || 'bss-documents-prives' }}
+      MAVEN_OPTS: >-
+        -Dmaven.wagon.http.retryHandler.count=5
+        -Dmaven.wagon.httpconnectionManager.ttlSeconds=120
+        -Daether.connector.http.retryHandler.count=5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -61,6 +68,13 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
+
+      - name: Clean stale Maven cache metadata
+        run: |
+          if [ -d ~/.m2/repository ]; then
+            find ~/.m2/repository -name "_remote.repositories" -delete
+            find ~/.m2/repository -name "*.lastUpdated" -delete
+          fi
 
       - name: Verifier la configuration Neon
         run: |
