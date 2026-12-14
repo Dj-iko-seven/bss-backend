@@ -2,6 +2,9 @@ package bi.bss.backend.common.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -10,6 +13,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -17,6 +21,8 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(RessourceNotFoundException.class)
     public ResponseEntity<ErreurResponse> gererIntrouvable(RessourceNotFoundException ex, HttpServletRequest requete) {
@@ -70,8 +76,21 @@ public class GlobalExceptionHandler {
         return construire(HttpStatus.BAD_REQUEST, ex.getMessage(), requete, null);
     }
 
+    @ExceptionHandler({AsyncRequestTimeoutException.class})
+    public ResponseEntity<ErreurResponse> gererTimeout(AsyncRequestTimeoutException ex, HttpServletRequest requete) {
+        log.warn("Timeout requete {}: {}", requete.getRequestURI(), ex.getMessage());
+        return construire(HttpStatus.SERVICE_UNAVAILABLE, "Delai d'attente depasse", requete, null);
+    }
+
+    @ExceptionHandler(DataAccessResourceFailureException.class)
+    public ResponseEntity<ErreurResponse> gererBaseIndisponible(DataAccessResourceFailureException ex, HttpServletRequest requete) {
+        log.error("Base de donnees indisponible sur {}: {}", requete.getRequestURI(), ex.getMessage());
+        return construire(HttpStatus.SERVICE_UNAVAILABLE, "Service temporairement indisponible", requete, null);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErreurResponse> gererGenerique(Exception ex, HttpServletRequest requete) {
+        log.error("Erreur interne sur {} {}", requete.getMethod(), requete.getRequestURI(), ex);
         return construire(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur", requete, null);
     }
 

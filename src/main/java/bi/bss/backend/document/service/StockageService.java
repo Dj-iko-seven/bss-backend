@@ -18,6 +18,7 @@ public class StockageService {
 
     private final MinioClient minioClient;
     private final MinioProperties proprietes;
+    private volatile boolean bucketVerifie;
 
     public StockageService(MinioClient minioClient, MinioProperties proprietes) {
         this.minioClient = minioClient;
@@ -61,13 +62,22 @@ public class StockageService {
     }
 
     private void assurerBucket() {
-        try {
-            boolean existe = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucket()).build());
-            if (!existe) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket()).build());
+        if (bucketVerifie) {
+            return;
+        }
+        synchronized (this) {
+            if (bucketVerifie) {
+                return;
             }
-        } catch (Exception ex) {
-            throw new RegleMetierException("Stockage indisponible: " + ex.getMessage());
+            try {
+                boolean existe = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucket()).build());
+                if (!existe) {
+                    minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket()).build());
+                }
+                bucketVerifie = true;
+            } catch (Exception ex) {
+                throw new RegleMetierException("Stockage indisponible: " + ex.getMessage());
+            }
         }
     }
 

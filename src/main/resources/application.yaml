@@ -13,13 +13,19 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
-      maximum-pool-size: 10
-      minimum-idle: 0
-      connection-timeout: 30000
+      pool-name: bss-hikari
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:10000}
       idle-timeout: 60000
       max-lifetime: 300000
       keepalive-time: 30000
-      validation-timeout: 5000
+      validation-timeout: 3000
+      leak-detection-threshold: ${DB_POOL_LEAK_DETECTION_MS:20000}
+      data-source-properties:
+        connectTimeout: 10
+        socketTimeout: 30
+        cancelSignalTimeout: 5
 
   jpa:
     open-in-view: false
@@ -30,6 +36,13 @@ spring:
         jdbc:
           time_zone: UTC
         format_sql: false
+        query:
+          plan_cache_max_size: 256
+  mvc:
+    async:
+      request-timeout: 30s
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
   flyway:
     enabled: true
@@ -45,6 +58,15 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: ${SERVER_TOMCAT_MAX_THREADS:100}
+      min-spare: 10
+    max-connections: ${SERVER_TOMCAT_MAX_CONNECTIONS:200}
+    accept-count: ${SERVER_TOMCAT_ACCEPT_COUNT:50}
+    connection-timeout: 20s
+    keep-alive-timeout: 20s
   compression:
     enabled: true
     mime-types: application/json,application/xml,text/html,text/plain
@@ -53,10 +75,24 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: when_authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
 
 bss:
   jwt:
