@@ -1,0 +1,14 @@
+# Provisioning automatique des dashboards BSS dans Grafana.
+apiVersion: 1
+
+providers:
+  - name: "BSS Dashboards"
+    orgId: 1
+    folder: "BSS"
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

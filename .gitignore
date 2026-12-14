@@ -36,6 +36,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.monitoring.example
 
 ### Logs / crash JVM ###
 *.log
