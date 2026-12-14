@@ -56,8 +56,17 @@ spring:
       max-file-size: 10MB
       max-request-size: 15MB
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    default-model-expand-depth: 2
+
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8081}
   shutdown: graceful
   tomcat:
     threads:
@@ -98,6 +107,9 @@ bss:
   jwt:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+  super-admin:
+    email: ${SUPER_ADMIN_EMAIL:superadmin@bss.bi}
+    mot-de-passe: ${SUPER_ADMIN_PASSWORD:Bss@SuperAdmin2026!}
   stockage:
     minio:
       url: ${MINIO_URL}

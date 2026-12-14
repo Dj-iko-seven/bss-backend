@@ -66,7 +66,7 @@ public class VerificationEntrepriseController {
     }
 
     @PostMapping("/demandes/{id}/decider")
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'ADMIN_PUBLIC')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'PUBLIC_AGENT')")
     public DemandeVerificationResponse decider(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             @PathVariable("id") Long id,
