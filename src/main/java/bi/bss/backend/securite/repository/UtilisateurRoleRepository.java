@@ -11,4 +11,6 @@ public interface UtilisateurRoleRepository extends JpaRepository<UtilisateurRole
     List<UtilisateurRole> findByUtilisateurId(Long utilisateurId);
 
     boolean existsByUtilisateurIdAndRoleCode(Long utilisateurId, CodeRole code);
+
+    boolean existsByRoleCode(CodeRole code);
 }

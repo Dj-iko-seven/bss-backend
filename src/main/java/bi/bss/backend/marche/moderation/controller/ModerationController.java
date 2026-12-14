@@ -22,7 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/marche/moderation")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','ADMIN_PUBLIC')")
+@PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','PUBLIC_AGENT')")
 public class ModerationController {
 
     private final ModerationService service;
