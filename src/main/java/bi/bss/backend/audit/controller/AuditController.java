@@ -6,6 +6,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -22,22 +23,23 @@ public class AuditController {
     }
 
     @GetMapping("/journaux")
-    public List<AuditDtos.JournalReponse> listerJournaux() {
-        return auditConsultationService.listerJournaux();
+    public List<AuditDtos.JournalReponse> listerJournaux(@RequestParam(required = false) Integer limite) {
+        return auditConsultationService.listerJournaux(limite);
     }
 
     @GetMapping("/journaux/utilisateur/{id}")
-    public List<AuditDtos.JournalReponse> listerJournauxUtilisateur(@PathVariable Long id) {
-        return auditConsultationService.listerJournauxUtilisateur(id);
+    public List<AuditDtos.JournalReponse> listerJournauxUtilisateur(@PathVariable Long id,
+                                                                     @RequestParam(required = false) Integer limite) {
+        return auditConsultationService.listerJournauxUtilisateur(id, limite);
     }
 
     @GetMapping("/evenements")
-    public List<AuditDtos.EvenementAuditReponse> listerEvenements() {
-        return auditConsultationService.listerEvenementsAudit();
+    public List<AuditDtos.EvenementAuditReponse> listerEvenements(@RequestParam(required = false) Integer limite) {
+        return auditConsultationService.listerEvenementsAudit(limite);
     }
 
     @GetMapping("/securite")
-    public List<AuditDtos.EvenementSecuriteReponse> listerEvenementsSecurite() {
-        return auditConsultationService.listerEvenementsSecurite();
+    public List<AuditDtos.EvenementSecuriteReponse> listerEvenementsSecurite(@RequestParam(required = false) Integer limite) {
+        return auditConsultationService.listerEvenementsSecurite(limite);
     }
 }

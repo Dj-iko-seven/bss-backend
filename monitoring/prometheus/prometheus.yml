@@ -1,0 +1,68 @@
+# ============================================================
+# Prometheus - configuration de collecte pour BSS Backend
+# ============================================================
+# Deux sources de monitoring :
+#  1) bss-backend        -> metriques applicatives Spring Boot (Micrometer)
+#                           NECESSITE /actuator/prometheus (actuellement absent)
+#  2) bss-backend-health -> disponibilite / latence / code HTTP via blackbox
+#                           (fonctionne SANS modifier le backend)
+# ============================================================
+
+global:
+  scrape_interval: 15s          # collecte toutes les 15 s (bon compromis charge/fraicheur)
+  evaluation_interval: 15s      # evaluation des regles d'alerte toutes les 15 s
+  external_labels:
+    monitor: bss-monitoring
+
+# Regles d'alerte externalisees (obligatoire selon le cahier des charges)
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # --- 1. Metriques applicatives (JVM, HTTP, latences par endpoint) ---
+  # Expose via spring-boot-starter-actuator + micrometer-registry-prometheus.
+  # scrape_protocols force le format texte Prometheus 0.0.4 (le plus compatible
+  # avec Micrometer / Spring Boot, evite les erreurs de negociation de contenu).
+  - job_name: bss-backend
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    scrape_protocols:
+      - PrometheusText0.0.4
+    static_configs:
+      - targets:
+          # Backend lance sur l'hote Windows (mvnw spring-boot:run) et Prometheus dans Docker.
+          - "host.docker.internal:8080"
+          # Si le backend tourne dans Docker Compose (meme reseau), remplacer par :
+          # - "api:8080"
+        labels:
+          service: bss-backend
+          environment: dev
+
+  # --- 2. Disponibilite / latence / statut HTTP via blackbox_exporter ---
+  # Sonde l'endpoint public /actuator/health (200 quand le service est UP).
+  # Fournit probe_success, probe_duration_seconds, probe_http_status_code.
+  - job_name: bss-backend-health
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - "http://host.docker.internal:8080/actuator/health"
+        labels:
+          service: bss-backend
+          environment: dev
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115
+
+  # --- 3. Auto-supervision de Prometheus ---
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - "localhost:9090"

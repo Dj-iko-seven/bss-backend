@@ -1,0 +1,85 @@
+# ============================================================
+# Regles d'alerte Prometheus - BSS Backend
+# ============================================================
+# Seuils :
+#  - Backend indisponible        : probe_success == 0 pendant 1 min
+#  - Taux d'erreurs 5xx > 5%      pendant 5 min   (metriques applicatives)
+#  - Temps de reponse moyen > 2s pendant 5 min    (blackbox, dispo)
+#  - Latence p95 applicative > 1.5s pendant 10 min (metriques applicatives)
+#  - Memoire heap JVM > 85%       pendant 10 min   (metriques applicatives)
+#
+# NOTE : les alertes basees sur http_server_requests_* / jvm_memory_* /
+# process_cpu_* ne se declencheront qu'une fois /actuator/prometheus expose.
+# Elles sont incluses car exigees, et n'emettent aucune erreur tant que la
+# metrique est absente (simple "no data").
+# ============================================================
+
+groups:
+  - name: bss-backend-alerts
+    interval: 30s
+    rules:
+
+      # 1) Backend indisponible (disponible immediatement via blackbox)
+      - alert: BssBackendDown
+        expr: probe_success{job="bss-backend-health"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: bss-backend
+        annotations:
+          summary: "Backend BSS indisponible"
+          description: "Le health check /actuator/health echoue depuis plus d'une minute (instance {{ $labels.instance }})."
+
+      # 2) Augmentation anormale des erreurs HTTP 5xx (metriques applicatives)
+      - alert: BssBackendHighErrorRate
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{job="bss-backend", status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(http_server_requests_seconds_count{job="bss-backend"}[5m])), 1)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          service: bss-backend
+        annotations:
+          summary: "Taux d'erreurs 5xx eleve sur le backend BSS"
+          description: "Plus de 5% des requetes sont en erreur 5xx depuis 5 minutes."
+
+      # 3) Temps de reponse trop eleve (blackbox, dispo immediatement)
+      - alert: BssBackendSlowResponse
+        expr: avg_over_time(probe_duration_seconds{job="bss-backend-health"}[5m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: bss-backend
+        annotations:
+          summary: "Temps de reponse eleve (health check)"
+          description: "Le temps de reponse moyen de /actuator/health depasse 2 s depuis 5 minutes."
+
+      # 3b) Latence p95 applicative (metriques applicatives)
+      - alert: BssBackendHighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job="bss-backend"}[5m])) by (le)) > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          service: bss-backend
+        annotations:
+          summary: "Latence p95 elevee sur l'API BSS"
+          description: "Le 95e percentile du temps de reponse depasse 1,5 s depuis 10 minutes."
+
+      # 4) Utilisation excessive de la memoire JVM (metriques applicatives)
+      - alert: BssBackendHighJvmMemory
+        expr: |
+          (
+            sum(jvm_memory_used_bytes{job="bss-backend", area="heap"})
+            /
+            clamp_min(sum(jvm_memory_max_bytes{job="bss-backend", area="heap"}), 1)
+          ) > 0.85
+        for: 10m
+        labels:
+          severity: warning
+          service: bss-backend
+        annotations:
+          summary: "Memoire heap JVM elevee"
+          description: "L'utilisation du heap JVM depasse 85% depuis 10 minutes."
