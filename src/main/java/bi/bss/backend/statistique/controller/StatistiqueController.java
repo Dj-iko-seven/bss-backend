@@ -18,9 +18,9 @@ public class StatistiqueController {
 
     private final StatistiqueService statistiqueService;
 
-    @Operation(summary = "Tableau de bord (SUPER_ADMINISTRATEUR/ADMIN_PUBLIC)")
+    @Operation(summary = "Tableau de bord (super administrateur / agent public)")
     @GetMapping("/tableau-de-bord")
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'ADMIN_PUBLIC')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'PUBLIC_AGENT')")
     public TableauDeBordResponse tableauDeBord() {
         return statistiqueService.tableauDeBord();
     }

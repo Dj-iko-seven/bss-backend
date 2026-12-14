@@ -4,6 +4,10 @@ import bi.bss.backend.paiement.transaction.entity.TransactionPaiement;
 import bi.bss.backend.paiement.transaction.repository.TransactionPaiementRepository;
 import bi.bss.backend.paiement.transaction.service.PaiementService;
 import bi.bss.backend.paiement.webhook.dto.WebhookPaiementRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -25,11 +29,18 @@ import java.util.Locale;
 @RequestMapping("/api/paiements/webhook")
 @RequiredArgsConstructor
 @Slf4j
+@Tag(name = "Webhooks Paiement", description = "Callbacks de paiement sécurisés par secret et signature HMAC.")
 public class PaiementWebhookController {
 
     private final TransactionPaiementRepository transactionRepo;
     private final PaiementService paiementService;
 
+    @Operation(summary = "Webhook de confirmation de paiement", description = "Met à jour la transaction selon le statut reçu (SUCCES ou ECHEC).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Webhook traité"),
+            @ApiResponse(responseCode = "401", description = "Secret ou signature invalide"),
+            @ApiResponse(responseCode = "404", description = "Transaction introuvable")
+    })
     @PostMapping
     @Transactional
     public TransactionPaiement webhook(
@@ -38,7 +49,7 @@ public class PaiementWebhookController {
             @RequestBody WebhookPaiementRequest req
     ) {
         String expectedSecret = System.getenv("PAYMENT_WEBHOOK_SECRET");
-        if (expectedSecret != null && !expectedSecret.isBlank() && (secret == null || !expectedSecret.equals(expectedSecret))) {
+        if (expectedSecret != null && !expectedSecret.isBlank() && (secret == null || !expectedSecret.equals(secret))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Webhook secret invalide");
         }
 
@@ -55,16 +66,10 @@ public class PaiementWebhookController {
 
         TransactionPaiement t = null;
         if (req.referenceInterne() != null && !req.referenceInterne().isBlank()) {
-            t = transactionRepo.findAll().stream()
-                    .filter(x -> req.referenceInterne().equals(x.getReferenceInterne()))
-                    .findFirst()
-                    .orElse(null);
+            t = transactionRepo.findByReferenceInterne(req.referenceInterne()).orElse(null);
         }
         if (t == null && req.referenceExterne() != null && !req.referenceExterne().isBlank()) {
-            t = transactionRepo.findAll().stream()
-                    .filter(x -> req.referenceExterne().equals(x.getReferenceExterne()))
-                    .findFirst()
-                    .orElse(null);
+            t = transactionRepo.findByReferenceExterne(req.referenceExterne()).stream().findFirst().orElse(null);
         }
         if (t == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction introuvable (reference requise)");
