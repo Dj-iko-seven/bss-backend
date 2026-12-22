@@ -55,6 +55,17 @@ public class ProduitServiceImpl implements ProduitService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ProduitResponse obtenirParId(Long id) {
+        Produit p = produitRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable"));
+        if (Boolean.TRUE.equals(p.getEstSupprimeLogique())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit introuvable");
+        }
+        return toResponse(p);
+    }
+
+    @Override
     public ProduitResponse creer(Long utilisateurId, CreerProduitRequest req) {
         Utilisateur vendeur = utilisateurRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

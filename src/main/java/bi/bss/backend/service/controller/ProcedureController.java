@@ -4,6 +4,8 @@ import bi.bss.backend.common.dto.MessageResponse;
 import bi.bss.backend.enums.StatutProcedure;
 import bi.bss.backend.service.dto.ServicePublicDtos;
 import bi.bss.backend.service.service.ProcedureService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +25,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Procedures", description = "Gestion et consultation des procedures des services publics.")
 public class ProcedureController {
 
     private static final String GESTION =
@@ -34,14 +37,29 @@ public class ProcedureController {
         this.procedureService = procedureService;
     }
 
+    @Operation(summary = "Lister les procedures publiees d'un service (public)")
     @GetMapping("/public/services/{serviceId}/procedures")
     public List<ServicePublicDtos.ProcedureReponse> listerPubliees(@PathVariable Long serviceId) {
         return procedureService.listerPublieesParService(serviceId);
     }
 
+    @Operation(summary = "Lister les procedures publiees (public)")
+    @GetMapping("/public/procedures")
+    public List<ServicePublicDtos.ProcedureReponse> listerPubliques() {
+        return procedureService.listerPubliees();
+    }
+
+    @Operation(summary = "Detail d'une procedure (public)")
     @GetMapping("/public/procedures/{id}")
     public ServicePublicDtos.ProcedureDetailReponse detailPublic(@PathVariable Long id) {
         return procedureService.detail(id);
+    }
+
+    @Operation(summary = "Lister toutes les procedures (gestion)")
+    @GetMapping("/procedures")
+    @PreAuthorize(GESTION)
+    public List<ServicePublicDtos.ProcedureReponse> lister() {
+        return procedureService.lister();
     }
 
     @GetMapping("/services/{serviceId}/procedures")
@@ -50,6 +68,7 @@ public class ProcedureController {
         return procedureService.listerParService(serviceId);
     }
 
+    @Operation(summary = "Creer une procedure pour un service (gestion)")
     @PostMapping("/services/{serviceId}/procedures")
     @PreAuthorize(GESTION)
     public ResponseEntity<ServicePublicDtos.ProcedureReponse> creer(
@@ -57,6 +76,16 @@ public class ProcedureController {
             @Valid @RequestBody ServicePublicDtos.ProcedureRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(procedureService.creer(serviceId, requete));
+    }
+
+    @Operation(summary = "Creer une procedure (gestion)", description = "serviceId fourni dans le corps de la requete.")
+    @PostMapping("/procedures")
+    @PreAuthorize(GESTION)
+    public ResponseEntity<ServicePublicDtos.ProcedureReponse> creer(@Valid @RequestBody ServicePublicDtos.ProcedureCreationRequete requete) {
+        ServicePublicDtos.ProcedureRequete details = new ServicePublicDtos.ProcedureRequete(
+                requete.titre(), requete.description(), requete.delaiTraitement(), requete.cout(), requete.devise());
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(procedureService.creer(requete.serviceId(), details));
     }
 
     @GetMapping("/procedures/{id}")

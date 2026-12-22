@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Documents", description = "Regles d'acces aux documents.")
 @RestController
 @RequestMapping("/api/regles-acces-documents")
 @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_MODIFIER')")

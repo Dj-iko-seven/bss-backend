@@ -24,15 +24,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/opportunites")
 @RequiredArgsConstructor
-@Tag(name = "Opportunités", description = "Publication et consultation d’opportunités.")
+@Tag(name = "Opportunites", description = "Publication et consultation d'opportunites.")
 public class OpportuniteController {
 
     private final OpportuniteService opportuniteService;
 
-    @Operation(summary = "Lister opportunités publiées")
+    @Operation(summary = "Lister opportunites publiees")
     @GetMapping
     public Page<OpportuniteResponse> lister(Pageable pageable) {
         return opportuniteService.listerPubliees(pageable);
+    }
+
+    @Operation(summary = "Detail opportunite")
+    @GetMapping("/{id}")
+    public OpportuniteResponse obtenir(@PathVariable Long id) {
+        return opportuniteService.obtenir(id);
     }
 
     @PostMapping

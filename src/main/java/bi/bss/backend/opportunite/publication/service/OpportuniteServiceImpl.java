@@ -35,6 +35,17 @@ public class OpportuniteServiceImpl implements OpportuniteService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public OpportuniteResponse obtenir(Long id) {
+        Opportunite o = opportuniteRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Opportunite introuvable"));
+        if (Boolean.TRUE.equals(o.getEstSupprimeLogique())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Opportunite introuvable");
+        }
+        return toResponse(o);
+    }
+
+    @Override
     public OpportuniteResponse creer(Long utilisateurId, CreerOpportuniteRequest req) {
         Utilisateur u = utilisateurRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

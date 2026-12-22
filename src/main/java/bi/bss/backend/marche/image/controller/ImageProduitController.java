@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Marche - Images produits", description = "Gestion des images de produits.")
 @RestController
 @RequestMapping("/api/marche/produits/{produitId}/images")
 @RequiredArgsConstructor

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -36,7 +37,7 @@ public class AbonnementController {
         return formuleRepository.findByActifTrue();
     }
 
-    @Operation(summary = "Souscrire à une formule (EN_ATTENTE)")
+    @Operation(summary = "Souscrire a une formule (EN_ATTENTE)")
     @PostMapping("/souscrire/{formuleId}")
     @ResponseStatus(HttpStatus.CREATED)
     public Souscription souscrire(
@@ -44,5 +45,18 @@ public class AbonnementController {
             @PathVariable Long formuleId
     ) {
         return abonnementService.souscrire(principal.getId(), formuleId);
+    }
+
+    @Operation(summary = "Mon abonnement (actif ou dernier)")
+    @GetMapping("/mon-abonnement")
+    public Souscription monAbonnement(@AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return abonnementService.monAbonnement(principal.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Aucun abonnement"));
+    }
+
+    @Operation(summary = "Historique de mes abonnements")
+    @GetMapping("/historique")
+    public List<Souscription> historique(@AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return abonnementService.historique(principal.getId());
     }
 }

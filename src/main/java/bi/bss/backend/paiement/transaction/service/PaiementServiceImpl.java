@@ -47,6 +47,12 @@ public class PaiementServiceImpl implements PaiementService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public java.util.List<TransactionPaiement> historique(Long utilisateurId) {
+        return transactionRepo.findByUtilisateurIdOrderByDateCreationDesc(utilisateurId);
+    }
+
+    @Override
     public TransactionPaiement confirmerSucces(Long transactionId, String referenceProvider) {
         TransactionPaiement t = transactionRepo.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction introuvable"));
