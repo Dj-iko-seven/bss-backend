@@ -8,6 +8,8 @@ import org.springframework.data.domain.Pageable;
 public interface OpportuniteService {
     Page<OpportuniteResponse> listerPubliees(Pageable pageable);
 
+    OpportuniteResponse obtenir(Long id);
+
     OpportuniteResponse creer(Long utilisateurId, CreerOpportuniteRequest req);
 
     OpportuniteResponse publier(Long utilisateurId, Long id);

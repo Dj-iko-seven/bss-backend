@@ -21,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Documents", description = "Gestion des documents.")
 @RestController
 @RequestMapping("/api")
 public class DocumentController {

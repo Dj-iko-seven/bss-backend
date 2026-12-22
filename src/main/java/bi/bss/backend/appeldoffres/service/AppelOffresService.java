@@ -8,6 +8,8 @@ import org.springframework.data.domain.Pageable;
 public interface AppelOffresService {
     Page<AppelOffresResponse> listerPublies(Pageable pageable);
 
+    AppelOffresResponse obtenir(Long id);
+
     AppelOffresResponse creer(Long utilisateurId, CreerAppelOffresRequest req);
 
     AppelOffresResponse publier(Long utilisateurId, Long id);

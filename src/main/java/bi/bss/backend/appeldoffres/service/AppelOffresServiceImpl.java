@@ -32,6 +32,17 @@ public class AppelOffresServiceImpl implements AppelOffresService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public AppelOffresResponse obtenir(Long id) {
+        AppelOffres a = repository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appel d'offres introuvable"));
+        if (Boolean.TRUE.equals(a.getEstSupprimeLogique())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Appel d'offres introuvable");
+        }
+        return toResponse(a);
+    }
+
+    @Override
     public AppelOffresResponse creer(Long utilisateurId, CreerAppelOffresRequest req) {
         Utilisateur u = utilisateurRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

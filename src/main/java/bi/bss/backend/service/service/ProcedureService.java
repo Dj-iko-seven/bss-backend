@@ -64,6 +64,19 @@ public class ProcedureService {
     }
 
     @Transactional(readOnly = true)
+    public List<ServicePublicDtos.ProcedureReponse> lister() {
+        return procedureRepository.findAll().stream().map(this::mapper).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServicePublicDtos.ProcedureReponse> listerPubliees() {
+        return procedureRepository.findAll().stream()
+                .filter(procedure -> procedure.getStatut() == StatutProcedure.PUBLIE)
+                .map(this::mapper)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public ServicePublicDtos.ProcedureDetailReponse detail(Long id) {
         return detailInterne(charger(id));
     }

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Audit", description = "Consultation des journaux d'audit.")
 @RestController
 @RequestMapping("/api/audit")
 @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('AUDIT_CONSULTER','UTILISATEUR_CONSULTER')")

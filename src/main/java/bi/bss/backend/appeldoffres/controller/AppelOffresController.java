@@ -24,15 +24,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/appels-offres")
 @RequiredArgsConstructor
-@Tag(name = "Appels d’offres", description = "Consultation/création/publication d’appels d’offres (selon règles métier).")
+@Tag(name = "Appels d'offres", description = "Consultation/creation/publication d'appels d'offres (selon regles metier).")
 public class AppelOffresController {
 
     private final AppelOffresService service;
 
-    @Operation(summary = "Lister appels d’offres publiés")
+    @Operation(summary = "Lister appels d'offres publies")
     @GetMapping
     public Page<AppelOffresResponse> lister(Pageable pageable) {
         return service.listerPublies(pageable);
+    }
+
+    @Operation(summary = "Detail appel d'offres")
+    @GetMapping("/{id}")
+    public AppelOffresResponse obtenir(@PathVariable Long id) {
+        return service.obtenir(id);
     }
 
     @PostMapping

@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "CMS", description = "Gestion du contenu (CMS).")
 @RestController
 @RequestMapping("/api")
 public class CmsController {

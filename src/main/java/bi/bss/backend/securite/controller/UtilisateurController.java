@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Securite - Utilisateurs", description = "Gestion des utilisateurs.")
 @RestController
 @RequestMapping("/api/utilisateurs")
 public class UtilisateurController {

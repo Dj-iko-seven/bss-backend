@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Opportunites - Candidatures", description = "Candidatures aux opportunites.")
 @RestController
 @RequestMapping("/api/opportunites/candidatures")
 @RequiredArgsConstructor
