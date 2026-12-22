@@ -15,6 +15,8 @@ public interface ProduitService {
 
     ProduitResponse obtenirParReference(UUID reference);
 
+    ProduitResponse obtenirParId(Long id);
+
     ProduitResponse creer(Long utilisateurId, CreerProduitRequest req);
 
     ProduitResponse mettreAJour(Long utilisateurId, Long produitId, MettreAJourProduitRequest req);

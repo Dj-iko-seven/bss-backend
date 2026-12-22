@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Agents publics", description = "Gestion des demandes et profils d'agents publics.")
 @RestController
 @RequestMapping("/api/admin-public")
 public class AdministrateurPublicController {

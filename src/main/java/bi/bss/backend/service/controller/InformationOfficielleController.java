@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Services publics - Informations", description = "Informations officielles.")
 @RestController
 @RequestMapping("/api")
 public class InformationOfficielleController {

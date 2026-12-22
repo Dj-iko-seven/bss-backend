@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Profils - Entreprises", description = "Gestion des profils entreprises.")
 @RestController("entrepriseProfilController")
 @RequestMapping("/api/entreprises")
 public class EntrepriseController {

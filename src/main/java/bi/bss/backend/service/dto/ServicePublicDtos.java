@@ -119,6 +119,16 @@ public final class ServicePublicDtos {
     ) {
     }
 
+    public record ProcedureCreationRequete(
+            @NotNull Long serviceId,
+            @NotBlank String titre,
+            String description,
+            String delaiTraitement,
+            BigDecimal cout,
+            String devise
+    ) {
+    }
+
     public record EtapeReponse(Long id, Long procedureId, Integer ordreAffichage, String titre, String description) {
     }
 

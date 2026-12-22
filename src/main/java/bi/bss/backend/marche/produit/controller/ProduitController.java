@@ -54,6 +54,12 @@ public class ProduitController {
         return produitService.obtenirParReference(reference);
     }
 
+    @Operation(summary = "Détail produit par ID")
+    @GetMapping("/{id}")
+    public ProduitResponse obtenirParId(@PathVariable Long id) {
+        return produitService.obtenirParId(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAuthenticated()")

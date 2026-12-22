@@ -48,6 +48,19 @@ public class AbonnementServiceImpl implements AbonnementService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Souscription> monAbonnement(Long utilisateurId) {
+        return souscriptionActivePourVendeur(utilisateurId)
+                .or(() -> souscriptionRepository.findByUtilisateurIdOrderByDateCreationDesc(utilisateurId).stream().findFirst());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<Souscription> historique(Long utilisateurId) {
+        return souscriptionRepository.findByUtilisateurIdOrderByDateCreationDesc(utilisateurId);
+    }
+
+    @Override
     public Souscription souscrire(Long utilisateurId, Long formuleId) {
         Utilisateur u = utilisateurRepository.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

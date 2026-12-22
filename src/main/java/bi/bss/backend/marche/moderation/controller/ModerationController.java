@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Marche - Moderation", description = "Moderation du marche.")
 @RestController
 @RequestMapping("/api/marche/moderation")
 @RequiredArgsConstructor
