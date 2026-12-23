@@ -1,496 +1,772 @@
-# bss-backend
+# BSS Backend
 
-API Backend Spring Boot de la plateforme **Burundi Smart Service (BSS)**.
+API REST du projet **Burundi Smart Service (BSS)**. Le backend fournit les
+services nécessaires aux applications citoyennes, aux entreprises, aux agents
+publics, au Super Admin et aux applications frontend.
 
-Ce document retrace l'ensemble des réalisations du projet. Il est mis à jour à
-chaque nouveau point/étape terminé (voir la section [Journal des réalisations](#journal-des-réalisations)).
-
----
+- Java 21
+- Spring Boot 4.2.0
+- Spring Security + JWT
+- PostgreSQL / PostGIS
+- Flyway
+- Spring Data JPA / Hibernate
+- Swagger / OpenAPI
+- Maven
+- Docker / Docker Compose
+- Neon PostgreSQL et stockage objet compatible S3
 
 ## Sommaire
 
-- [Vue d'ensemble](#vue-densemble)
-- [Stack technique](#stack-technique)
-- [Architecture](#architecture)
-- [Fonctionnalités par module](#fonctionnalités-par-module)
-- [Base de données](#base-de-données)
+- [Fonctionnalités](#fonctionnalités)
+- [Architecture du projet](#architecture-du-projet)
+- [Technologies](#technologies)
 - [Sécurité](#sécurité)
-- [Stockage des documents](#stockage-des-documents)
+- [API REST](#api-rest)
+- [CMS et page d'accueil](#cms-et-page-daccueil)
+- [Base de données](#base-de-données)
 - [Configuration](#configuration)
+- [Démarrage local](#démarrage-local)
 - [Docker](#docker)
-- [Lancement local](#lancement-local)
 - [Tests](#tests)
-- [CI/CD](#cicd)
-- [Workflow Git](#workflow-git)
-- [Journal des réalisations](#journal-des-réalisations)
-- [Prochaines étapes](#prochaines-étapes)
+- [Documentation OpenAPI](#documentation-openapi)
+- [Paiements et remboursements](#paiements-et-remboursements)
+- [Déploiement](#déploiement)
+- [Journal des modifications](#journal-des-modifications)
 
----
+## Fonctionnalités
 
-## Vue d'ensemble
+### Comptes, authentification et sécurité
 
-**Burundi Smart Service (BSS)** est une plateforme de digitalisation des services
-publics. Ce dépôt contient l'API backend qui expose les services aux citoyens,
-aux entreprises et aux administrations.
+- Inscription citoyen, entreprise et agent public.
+- Connexion JWT et déconnexion.
+- Gestion du compte authentifié.
+- Changement de mot de passe.
+- Mot de passe oublié et réinitialisation.
+- Vérification email et téléphone.
+- Sessions utilisateur.
+- Rôles, permissions et contrôle d'accès par méthode.
+- Gestion administrative des utilisateurs.
+- Initialisation sécurisée du compte Super Admin.
 
-Périmètre fonctionnel couvert par le backend, depuis l'initialisation du projet :
+### Citoyens
 
-- identité et accès (inscription, connexion JWT, rôles/permissions, sessions) ;
-- profils citoyens et entreprises, compétences et vérifications ;
-- référentiel géographique (provinces, communes, zones, collines) ;
-- institutions et catalogue de services publics (procédures, étapes, exigences,
-  horaires, contacts, informations officielles) ;
-- demandes et gestion des agents publics ;
-- assistance / réclamations avec messages et historique ;
-- gestion documentaire (dépôt, téléchargement, règles d'accès) ;
-- notifications, CMS de la page d'accueil, traductions multilingues ;
-- audit, journaux d'activité et événements de sécurité ;
-- profils entreprises étendus (activités, spécialités, zones d'intervention) et
-  workflow de vérification entreprise ;
-- place de marché (BSS Market) : produits, images, favoris, signalements, modération ;
-- abonnements, paiements Mobile Money (Lumicash/Ecocash), remboursements et webhooks ;
-- opportunités et candidatures, appels d'offres ;
-- profils professionnels, recommandations, statistiques et géolocalisation publique.
+- Création et consultation du profil citoyen.
+- Informations personnelles.
+- Photo de profil.
+- Date de naissance et coordonnées géographiques.
+- Compétences et expériences.
+- Documents personnels.
+- Préférences de langue.
+- Notifications.
+- Historique des démarches.
 
-La chronologie complète du projet (de son initialisation à aujourd'hui) est
-retracée dans le [Journal des réalisations](#journal-des-réalisations).
+### Entreprises
 
----
+- Création et mise à jour du profil entreprise.
+- Profil public.
+- Logo et documents justificatifs.
+- Coordonnées professionnelles.
+- Secteurs d'activité.
+- Activités.
+- Spécialités.
+- Zones d'intervention.
+- Statut de vérification.
+- Soumission à la vérification.
+- Workflow de vérification, historique et décision administrative.
 
-## Stack technique
+### Administrations publiques
 
-| Élément | Version / détail |
+- Gestion des institutions publiques.
+- Gestion des catégories et services publics.
+- Publication des services.
+- Horaires.
+- Contacts.
+- Informations officielles.
+- Profils des agents publics.
+- Traitement des demandes des agents publics.
+- Affectation et décisions.
+
+### Services publics
+
+- Catalogue public des services.
+- Procédures administratives.
+- Étapes.
+- Exigences.
+- Documents requis.
+- Délais.
+- Coûts.
+- Localisation.
+- Liens officiels.
+- Informations publiques.
+
+### Démarches administratives
+
+- Création d'une demande.
+- Consultation des demandes.
+- Modification selon les autorisations.
+- Soumission.
+- Vérification.
+- Demande de complément.
+- Validation.
+- Affectation.
+- Traitement.
+- Résultat.
+- Confirmation de réception.
+- Historique des statuts.
+- Clôture.
+
+### Assistance
+
+- Création de demandes d'assistance.
+- Messages.
+- Pièces jointes.
+- Historique des statuts.
+- Consultation par utilisateur.
+- Consultation administrative.
+- Réponses et clôture.
+- Réclamations.
+
+### CMS
+
+- Pages CMS.
+- Sections.
+- Cartes.
+- Médias.
+- Page d'accueil `ACCUEIL`.
+- Création automatique de la structure initiale en brouillon.
+- Brouillons.
+- Publication.
+- Dépublication.
+- Archivage.
+- Historique des versions.
+- Restauration d'une version.
+- Suppression logique.
+- Contenus publics visibles uniquement lorsqu'ils sont publiés.
+- Recherche insensible à la casse du code CMS.
+- Support préparé pour le français, le kirundi, l'anglais et le kiswahili
+  via les mécanismes de langue et de traduction.
+
+### Géographie et géolocalisation
+
+- Provinces.
+- Communes.
+- Zones.
+- Collines.
+- Localisations avec latitude et longitude.
+- Point géographique PostgreSQL/PostGIS.
+- Liste des établissements géolocalisés.
+- Détail d'un établissement.
+- Entreprises vérifiées géolocalisées.
+- Administrations géolocalisées.
+- Services publics géolocalisés.
+- Recherche dans un rayon géographique.
+- Filtres par province et commune.
+- Préparation pour l'intégration avec Leaflet ou Mapbox côté frontend.
+
+### BSS Market
+
+- Catégories de produits.
+- Création des annonces.
+- Modification.
+- Suppression.
+- Images.
+- Prix.
+- Disponibilité.
+- Catalogue public.
+- Favoris.
+- Signalements.
+- Modération.
+- Décisions de modération.
+- Workflow de publication.
+
+### Abonnements
+
+- Formules d'abonnement.
+- Souscription.
+- Abonnement courant.
+- Historique.
+- Statut.
+- Période de validité.
+
+### Paiements
+
+- Initiation de paiement.
+- Suivi des transactions.
+- Paiement Mobile Money Lumicash/Ecocash.
+- Webhooks.
+- Vérification des statuts.
+- Gestion des échecs.
+- Remboursements.
+- Historique des remboursements.
+- Paiement Stripe test.
+- Protection des références internes.
+
+Les fonctions simulées sont explicitement séparées des fonctions de paiement
+réel. Aucun paiement ne doit être déclaré réussi sans confirmation du
+prestataire configuré.
+
+### Opportunités et appels d'offres
+
+- Création des opportunités.
+- Modification.
+- Suppression.
+- Publication.
+- Candidatures.
+- Suivi des candidatures.
+- Appels d'offres.
+- Soumission des offres.
+- Gestion des statuts.
+
+### Messagerie
+
+- Conversations entre utilisateurs.
+- Messages.
+- Historique.
+- Protection des ressources privées.
+
+### Notifications
+
+- Notifications utilisateurs.
+- Notifications non lues.
+- Compteur.
+- Lecture.
+- Préférences de notification.
+- Modèles.
+- Historique d'envoi.
+
+### Audit
+
+- Événements d'audit.
+- Journaux d'activité.
+- Événements de sécurité.
+- Actions administratives sensibles.
+- Consultation réservée aux rôles autorisés.
+
+### Chatbot
+
+- Conversations.
+- Messages.
+- Base de connaissances.
+- Sources documentaires.
+- Publication des connaissances.
+- Validation.
+- Signalements.
+- Historique des connaissances.
+- Informations provenant de la base PostgreSQL.
+
+### Statistiques
+
+- Tableau de bord administrateur.
+- Indicateurs agrégés.
+- Géographie.
+- Services.
+- Entreprises.
+- Utilisateurs.
+- Opportunités.
+- Paiements et activités disponibles selon les données persistées.
+
+## Architecture du projet
+
+Chaque domaine utilise autant que possible une architecture cohérente :
+
+```text
+module/
+├── controller/     API REST
+├── dto/            Contrats d'entrée et de sortie
+├── entity/         Entités JPA
+├── repository/     Accès aux données
+├── service/        Règles métier
+└── exception/      Exceptions spécifiques
+```
+
+Modules principaux :
+
+| Module | Packages |
 |---|---|
-| Langage | Java 21 |
+| Authentification | `securite` |
+| Profils | `profil`, `profilprofessionnel` |
+| Entreprises | `entreprise`, `verificationentreprise` |
+| Institutions | `institution`, `administrateur` |
+| Géographie | `geographie`, `geolocalisation` |
+| Services | `service` |
+| Demandes | `assistance` |
+| Documents | `document` |
+| CMS | `cms` |
+| Langues | `langue` |
+| Marché | `marche` |
+| Abonnements | `abonnement` |
+| Paiements | `paiement` |
+| Opportunités | `opportunite`, `appeldoffres` |
+| Notifications | `notification` |
+| Audit | `audit` |
+| Messagerie | `messagerie` |
+| Assistance IA | `chatbot` |
+| Statistiques | `statistique` |
+
+## Technologies
+
+| Composant | Technologie |
+|---|---|
+| Runtime | Java 21 |
 | Framework | Spring Boot 4.2.0 |
-| Build | Maven (wrapper `mvnw` / `mvnw.cmd`) |
-| Base de données | Neon PostgreSQL (PostGIS) — branches `production` et `test` |
-| Migrations | Flyway |
+| Build | Maven / Maven Wrapper |
+| API | Spring Web MVC |
+| Sécurité | Spring Security |
+| Jetons | JJWT 0.12.6 |
+| Base de données | PostgreSQL / PostGIS |
 | ORM | Spring Data JPA / Hibernate |
-| Sécurité | Spring Security + JWT (`jjwt` 0.12.6) |
-| Stockage objet | Neon Object Storage (S3 compatible, client `minio` 8.5.12) |
-| Validation | Spring Boot Starter Validation |
-| Monitoring | Spring Boot Actuator (`health`, `info`) |
-| Documentation API | OpenAPI 3 / Swagger UI (`springdoc-openapi` 2.8.6) |
-| Outils | Lombok |
-
-Dépendances principales (voir `pom.xml`) : `actuator`, `data-jpa`, `flyway`,
-`security`, `validation`, `webmvc`, `postgresql`, `lombok`, `springdoc-openapi`,
-`jjwt-api/impl/jackson`, `minio`.
-
-Aucune base PostgreSQL ni stockage MinIO local n'est utilisé : **tout est hébergé
-sur Neon** (base de données et stockage objet), en développement, en CI et en
-production.
-
----
-
-## Architecture
-
-Organisation par domaine métier sous `src/main/java/bi/bss/backend` :
-
-| Module | Rôle |
-|---|---|
-| `securite` | Utilisateurs, rôles, permissions, sessions, vérification email/téléphone, réinitialisation mot de passe |
-| `profil` | Profils citoyen et entreprise, spécialités, compétences, vérifications d'entreprise |
-| `geographie` | Provinces, communes, zones, collines, localisations |
-| `institution` | Institutions publiques |
-| `service` | Catégories, services publics, procédures, étapes, exigences, documents, horaires, contacts, informations officielles |
-| `administrateur` | Demandes et profils d'agents publics, vérifications, décisions |
-| `assistance` | Demandes d'assistance, messages, pièces jointes, historique des statuts |
-| `document` | Types de documents, documents, règles d'accès |
-| `notification` | Notifications, préférences, modèles, envois, historique |
-| `cms` | Pages, sections, cartes, médias, versions CMS |
-| `audit` | Journaux d'activité, événements d'audit et de sécurité |
-| `langue` | Langues, traductions, préférences de langue |
-| `entreprise` | Profil entreprise étendu : activités, spécialités, zones d'intervention |
-| `verificationentreprise` | Workflow de vérification entreprise : demandes, documents, historique, décisions |
-| `marche` | BSS Market : catégories, produits, images, favoris, signalements, modération |
-| `abonnement` | Formules d'abonnement (STARTER/BUSINESS/PREMIUM) et souscriptions |
-| `paiement` | Transactions, remboursements, webhooks et simulation Mobile Money |
-| `opportunite` | Opportunités et candidatures |
-| `appeldoffres` | Appels d'offres (publication, clôture) |
-| `profilprofessionnel` | Profils professionnels et expériences |
-| `recommandation` | Recommandations personnalisées (`/api/recommandations/pour-moi`) |
-| `statistique` | Tableau de bord statistique (`/api/statistiques/tableau-de-bord`) |
-| `geolocalisation` | Endpoints publics de géolocalisation (provinces, communes) |
-| `enums` | Énumérations métier (statuts, types, décisions, rôles, etc.) |
-
-Chaque module suit la structure `entity/` + `repository/` (couche JPA) et, pour
-les modules exposés, `dto/` + `service/` + `controller/` (couche métier et API REST).
-Les modules A → F sont implémentés de bout en bout (services, contrôleurs, DTO,
-contrôle d'accès, audit et notifications).
-
----
-
-## Fonctionnalités par module
-
-| Domaine | Fonctionnalités réalisées |
-|---|---|
-| A — Sécurité / Identité | Inscription unifiée (citoyen/entreprise/agent public), connexion JWT, déconnexion, mot de passe oublié, rôles et permissions, sessions, vérification email/téléphone |
-| B — Géographie / Profils | CRUD provinces/communes/zones/collines, localisation du citoyen, compétences, profils citoyen et entreprise, vérifications et décisions |
-| C — Services publics | Catégories, services, procédures, étapes, exigences, horaires, contacts, informations officielles, publication |
-| D — Agents publics | Demandes d'agent public, vérifications, décisions, promotion automatique en `PUBLIC_AGENT` |
-| E — Assistance | Demandes/réclamations, messages publics ou internes, historique des statuts |
-| F — Documents / CMS / Audit / Langues | Types de documents, dépôt et téléchargement (Neon Object Storage), règles d'accès, CMS (pages/sections/cartes/médias/versions), audit et journaux, notifications, langues et traductions |
-| G — Entreprise étendue | Profil entreprise (`/api/entreprises/me`), activités, spécialités, zones d'intervention |
-| H — Vérification entreprise | Demandes de vérification, documents, historique et décisions (`/api/verifications-entreprises`) |
-| I — BSS Market | Catégories, produits, images, favoris, signalements et modération (`/api/marche/**`) |
-| J — Abonnements | Formules `STARTER`/`BUSINESS`/`PREMIUM`, souscription (`/api/abonnements`) |
-| K — Paiements | Transactions, remboursements, webhooks et simulation Mobile Money Lumicash/Ecocash (`/api/paiements`, `/api/payments`) |
-| L — Opportunités / Appels d'offres | Publication d'opportunités et de candidatures (`/api/opportunites`), appels d'offres (`/api/appels-offres`) |
-| M — Profils pro / Reco / Stats | Profils professionnels, recommandations personnalisées, tableau de bord statistique, géolocalisation publique |
-
----
-
-## Base de données
-
-La base est hébergée sur **Neon** (PostgreSQL serverless + PostGIS), avec deux
-branches distinctes :
-
-- `production` : base principale, variables `DB_*`, SSL `require` ;
-- `test` : base de test, variables `DB_TEST_*`, SSL `require`, utilisée par les
-  tests d'intégration et la CI.
-
-Aucune base PostgreSQL locale n'est utilisée. La connexion se fait toujours via
-un endpoint Neon (`*.neon.tech`) en `sslmode=require`, avec un pool HikariCP
-adapté au serverless (`minimum-idle: 0`, `keepalive-time`).
-
-Migrations Flyway dans `src/main/resources/db/migration` (V1 → V24) :
-
-| Version | Contenu |
-|---|---|
-| `V1` | Extensions PostgreSQL (dont PostGIS) |
-| `V2` | Structures communes |
-| `V3` | Utilisateurs et sécurité (utilisateurs, rôles, permissions, sessions, vérifications, traductions, langues) |
-| `V4` | Géographie et localisations (provinces, communes, zones, collines, localisations) |
-| `V5` | Documents et règles d'accès |
-| `V6` | Profils et compétences (citoyen, entreprise, spécialités, vérifications) |
-| `V7` | Institutions et services publics (catégories, services, procédures, étapes, exigences, documents, horaires, contacts, informations officielles) |
-| `V8` | Agents publics (demandes, vérifications, décisions, documents, profils) |
-| `V9` | Assistance et réclamations (demandes, messages, pièces jointes, historique) |
-| `V10` | CMS — page d'accueil (pages, sections, cartes, médias, versions) |
-| `V11` | Notifications (notifications, préférences, modèles, envois, historique) |
-| `V12` | Audit et journaux (journaux d'activité, événements d'audit et de sécurité) |
-| `V13` | Renommage du rôle `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
-| `V14` | Entreprises : secteurs d'activité, activités, spécialités et zones d'intervention |
-| `V15` | Workflow de vérification entreprise : demandes, documents et historique des décisions |
-| `V16` | BSS Market : catégories de produits, produits et images |
-| `V17` | BSS Market : favoris, signalements de produits et modération |
-| `V18` | Abonnements : formules `STARTER`/`BUSINESS`/`PREMIUM` et souscriptions |
-| `V19` | Paiements : transactions de paiement et remboursements |
-| `V20` | Opportunités : catégories d'opportunités et opportunités |
-| `V21` | Appels d'offres |
-| `V22` | Profils professionnels, expériences et recommandations |
-| `V23` | Simulation Mobile Money (Lumicash/Ecocash) : table `transactions` |
-| `V24` | Ajout de `reference_interne` + index unique sur `transactions_paiement` (idempotence webhook) |
-
-Hibernate est configuré en `ddl-auto: validate` : le schéma est géré exclusivement
-par Flyway, jamais par Hibernate.
-
----
+| Migrations | Flyway |
+| Documentation | SpringDoc OpenAPI 3 |
+| Stockage objet | Client MinIO / S3 compatible |
+| Conteneurisation | Docker |
+| Reverse proxy | Caddy ou Cloudflare Tunnel |
+| Monitoring | Actuator, Prometheus |
+| Tests | JUnit, Spring Boot Test, H2, Surefire |
 
 ## Sécurité
 
-- Spring Security activé.
-- Authentification par **JWT** (`jjwt` 0.12.6), secret et durée configurables.
-- Modèle **rôles / permissions** (tables `roles`, `permissions`, `utilisateurs_roles`, `roles_permissions`).
-- Gestion des **sessions utilisateurs**.
-- **Vérification email et téléphone**.
-- **Réinitialisation de mot de passe** via jetons dédiés.
-- **Documentation OpenAPI/Swagger** exposée en lecture publique (`/swagger-ui`, `/v3/api-docs`), avec schéma d'authentification bearer JWT.
-- Monitoring Actuator limité à `health` et `info`.
+- Authentification stateless.
+- Jeton JWT attendu dans `Authorization: Bearer <token>`.
+- Sessions JWT vérifiées côté serveur avec identifiant de session haché.
+- Rôles :
+  - `CITOYEN`
+  - `ENTREPRISE`
+  - `PUBLIC_AGENT`
+  - `SUPER_ADMINISTRATEUR`
+- Permissions granulaires pour certaines opérations administratives.
+- Protection des ressources personnelles.
+- Contrôle d'accès sur les contrôleurs et les méthodes.
+- Un utilisateur ne doit pas accéder aux données privées d'un autre utilisateur.
+- Les opérations CMS, administratives et sensibles sont réservées aux rôles
+  autorisés.
+- CSRF désactivé pour l'API stateless.
+- Sessions HTTP désactivées.
+- Erreurs REST standardisées autant que possible.
+- Webhooks Stripe vérifiés par signature lorsque le secret est configuré.
 
----
+## API REST
 
-## Stockage des documents
+Le contrat complet est disponible via Swagger :
 
-Stockage objet **Neon Object Storage** (compatible S3), configuré via la section
-`bss.stockage.minio` :
+- Swagger UI : `/swagger-ui.html`
+- OpenAPI JSON : `/v3/api-docs`
 
-- `MINIO_URL` : endpoint HTTPS externe fourni par Neon Console ;
-- `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` : identifiants de stockage Neon ;
-- `MINIO_BUCKET` : bucket `bss-documents-prives` (créé automatiquement s'il
-  n'existe pas déjà) ;
-- accès en **path-style** : le client MinIO interroge `endpoint/bucket/clé` ;
-- upload multipart limité (10 MB par fichier, 15 MB par requête) ;
-- téléchargement protégé par les règles d'accès documents (rôle, type de
-  document, action `TELECHARGER`).
+Familles d'endpoints principales :
 
----
+| Domaine | Préfixe |
+|---|---|
+| Authentification | `/api/auth/**` |
+| Utilisateurs | `/api/utilisateurs/**` |
+| Rôles et permissions | `/api/roles/**`, `/api/permissions/**` |
+| Citoyens | `/api/citoyens/**` |
+| Entreprises | `/api/entreprises/**` |
+| Vérifications entreprises | `/api/verifications-entreprises/**` |
+| Géographie | `/api/geographie/**`, `/api/public/geographie/**` |
+| Géolocalisation | `/api/geolocalisation/**` |
+| Institutions | `/api/institutions/**` |
+| Services publics | `/api/services/**`, `/api/public/services/**` |
+| Procédures | `/api/procedures/**`, `/api/public/procedures/**` |
+| Demandes administratives | `/api/demandes-administratives/**` |
+| Assistance | `/api/assistance/**` |
+| Agents publics | `/api/admin-public/**` |
+| Documents | `/api/documents/**`, `/api/public/types-documents` |
+| CMS | `/api/cms/**`, `/api/public/cms/**` |
+| Langues | `/api/langues/**`, `/api/public/langues/**`, `/api/traductions/**` |
+| Notifications | `/api/notifications/**` |
+| Audit | `/api/audit/**` |
+| Marché | `/api/marche/**` |
+| Abonnements | `/api/abonnements/**` |
+| Paiements | `/api/paiements/**`, `/api/payments/**` |
+| Remboursements | `/api/remboursements/**`, `/api/admin/remboursements/**` |
+| Opportunités | `/api/opportunites/**` |
+| Appels d'offres | `/api/appels-offres/**` |
+| Profils professionnels | `/api/profils-professionnels/**` |
+| Recommandations | `/api/recommandations/**` |
+| Messagerie | `/api/messagerie/**` |
+| Chatbot | `/api/chatbot/**`, `/api/chatbot/connaissances/**` |
+| Statistiques | `/api/statistiques/**` |
+| Santé | `/actuator/health`, `/actuator/info`, `/actuator/prometheus` |
+
+La liste détaillée des 251 endpoints et les contrats du backend sont également
+consultables dans [INVENTAIRE_API_BSS.md](INVENTAIRE_API_BSS.md).
+
+## CMS et page d'accueil
+
+Endpoint public :
+
+```http
+GET /api/public/cms/pages/ACCUEIL
+```
+
+Réponse attendue :
+
+```json
+{
+  "page": {
+    "id": 1,
+    "code": "ACCUEIL",
+    "titre": "Page d'accueil BSS",
+    "statut": "PUBLIE"
+  },
+  "sections": []
+}
+```
+
+Le point `ACCUEIL` est initialisé automatiquement au démarrage.
+
+- La page reste en `BROUILLON` si elle est créée automatiquement.
+- Elle n'est pas exposée publiquement tant qu'elle n'a pas été publiée.
+- Si `PAGE_ACCUEIL` existe sur une ancienne base, elle peut être migrée vers
+  `ACCUEIL`.
+- Une page déjà personnalisée n'est pas écrasée.
+- Une page déjà publiée conserve son statut.
+- Une deuxième exécution ne crée pas de doublon.
+- La migration [V37](src/main/resources/db/migration/V37__initialiser_page_accueil_cms.sql)
+  initialise les données initiales et les sections en brouillon.
+
+Les opérations administratives du CMS sont sous
+`/api/cms/pages/**` et réservées au Super Admin ou aux rôles disposant des
+permissions CMS.
+
+## Base de données
+
+PostgreSQL est obligatoire. Le projet peut utiliser PostgreSQL local ou Neon,
+mais l'environnement officiel peut être Neon PostgreSQL avec PostGIS.
+
+Hibernate utilise `ddl-auto: validate`. Le schéma doit être créé et modifié
+uniquement par les migrations Flyway.
+
+Migrations disponibles :
+
+| Versions | Contenu |
+|---|---|
+| V1 | Extensions PostgreSQL |
+| V2 | Structures communes |
+| V3 | Utilisateurs, rôles, permissions et sécurité |
+| V4 | Géographie et localisations |
+| V5 | Documents |
+| V6 | Profils citoyens et entreprises |
+| V7 | Institutions et services publics |
+| V8 | Agents publics |
+| V9 | Assistance |
+| V10 | CMS |
+| V11 | Notifications |
+| V12 | Audit |
+| V13 | Alignement du rôle Agent public |
+| V14 | Extensions entreprises |
+| V15 | Vérification entreprises |
+| V16 | Produits et catégories |
+| V17 | Favoris, signalements et modération |
+| V18 | Abonnements |
+| V19 | Paiements |
+| V20 | Opportunités |
+| V21 | Appels d'offres |
+| V22 | Profils professionnels |
+| V23 | Transactions de simulation |
+| V24 | Références internes de paiement |
+| V29 | Workflow de modération |
+| V30 | Expériences et formations professionnelles |
+| V31 | Messagerie |
+| V32 | Remboursements |
+| V33 | Connaissances, conversations et chatbot |
+| V34 | Rôle responsable institutionnel |
+| V35 | Modes Stripe test |
+| V36 | Suppression du rôle responsable institutionnel |
+| V37 | Initialisation de la page CMS `ACCUEIL` |
+
+Les versions V25 à V28 ne sont pas présentes dans l'arborescence actuelle.
+Une nouvelle migration doit toujours utiliser le prochain numéro disponible
+sans modifier les migrations déjà exécutées.
 
 ## Configuration
 
-Variables d'environnement (voir `.env.example`) :
+Copiez `.env.example` vers `.env` puis renseignez les secrets.
+
+Variables principales :
 
 | Variable | Description |
 |---|---|
-| `SPRING_PROFILES_ACTIVE` | Profil actif (`dev` par défaut ; `test`, `prod` disponibles) |
-| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_SSLMODE` | Connexion Neon (branche `production`) |
-| `DB_USERNAME` / `DB_PASSWORD` | Identifiants Neon (branche `production`) |
-| `DB_TEST_HOST` / `DB_TEST_PORT` / `DB_TEST_NAME` / `DB_TEST_SSLMODE` | Connexion Neon (branche `test`) |
-| `DB_TEST_USERNAME` / `DB_TEST_PASSWORD` | Identifiants Neon (branche `test`) |
-| `SERVER_PORT` | Port HTTP (`8080` par défaut) |
-| `API_BIND_ADDRESS` / `API_PORT` | Adresse et port publiés de l'API en développement (`127.0.0.1:8080`) |
-| `JWT_SECRET` | Secret de signature JWT (**obligatoire**) |
-| `JWT_EXPIRATION_MINUTES` | Durée du JWT (`60` par défaut) |
-| `MINIO_URL` / `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY` / `MINIO_BUCKET` | Stockage objet Neon (S3) |
-| `BSS_DOMAIN` / `ACME_EMAIL` | Domaine et email ACME pour Caddy |
-| `CLOUDFLARE_TUNNEL_TOKEN` | Jeton du tunnel Cloudflare |
+| `SPRING_PROFILES_ACTIVE` | Profil Spring : `dev`, `test` ou `prod` |
+| `DB_URL` | URL PostgreSQL complète, optionnelle |
+| `DB_HOST` | Hôte PostgreSQL |
+| `DB_PORT` | Port PostgreSQL |
+| `DB_NAME` | Nom de la base |
+| `DB_USERNAME` | Utilisateur PostgreSQL |
+| `DB_PASSWORD` | Mot de passe PostgreSQL |
+| `DB_SSLMODE` | Mode SSL, généralement `require` |
+| `DB_TEST_URL` | URL PostgreSQL de test, optionnelle |
+| `DB_TEST_HOST` | Hôte PostgreSQL de test |
+| `DB_TEST_USERNAME` | Utilisateur de test |
+| `DB_TEST_PASSWORD` | Mot de passe de test |
+| `SERVER_PORT` | Port HTTP, `8081` par défaut |
+| `JWT_SECRET` | Secret JWT HS256, au moins 32 caractères |
+| `JWT_EXPIRATION_MINUTES` | Durée du jeton JWT |
+| `SUPER_ADMIN_EMAIL` | Email initial du Super Admin |
+| `SUPER_ADMIN_PASSWORD` | Mot de passe initial du Super Admin |
+| `MINIO_URL` | Endpoint S3 / stockage objet |
+| `MINIO_ACCESS_KEY` | Clé d'accès |
+| `MINIO_SECRET_KEY` | Secret d'accès |
+| `MINIO_BUCKET` | Bucket de stockage |
+| `CORS_ALLOWED_ORIGINS` | Origines frontend séparées par des virgules |
+| `FRONTEND_URL` | URL publique du frontend |
+| `STRIPE_SECRET_KEY` | Clé secrète Stripe |
+| `STRIPE_PUBLISHABLE_KEY` | Clé publique Stripe |
+| `STRIPE_WEBHOOK_SECRET` | Secret du webhook Stripe |
+| `STRIPE_SUCCESS_URL` | URL de retour après paiement réussi |
+| `STRIPE_CANCEL_URL` | URL de retour après annulation |
+| `API_BIND_ADDRESS` | Interface Docker exposée |
+| `API_PORT` | Port publié en Docker |
 
-Profils Spring : `dev` (SQL affiché), `test`, `prod`. Tous se connectent à Neon.
+Ne jamais committer `.env`, les secrets JWT ou les clés Stripe.
 
----
+## Démarrage local
+
+Prérequis :
+
+- Java 21.
+- Maven intégré au wrapper.
+- PostgreSQL/PostGIS accessible.
+- Secrets JWT configurés.
+
+Sous Windows :
+
+```powershell
+Copy-Item .env.example .env
+.\mvnw.cmd spring-boot:run
+```
+
+Sous Linux/macOS :
+
+```bash
+cp .env.example .env
+./mvnw spring-boot:run
+```
+
+L'API utilise le port configuré par `SERVER_PORT`. Les services principaux sont :
+
+- API : `http://localhost:<SERVER_PORT>`
+- Swagger : `http://localhost:<SERVER_PORT>/swagger-ui.html`
+- OpenAPI : `http://localhost:<SERVER_PORT>/v3/api-docs`
+- Santé : `http://localhost:<SERVER_PORT>/actuator/health`
 
 ## Docker
 
-Une seule dépendance externe : **Neon** (base de données + stockage objet).
-Aucun service PostgreSQL/MinIO local n'est lancé, ni en développement, ni en
-production.
-
-Fichiers :
-
-| Fichier | Rôle |
-|---|---|
-| `docker-compose.yml` | Développement / exécution conteneurisée : service `api` seul, connecté à Neon via `.env`, port `API_BIND_ADDRESS:API_PORT` publié, healthcheck Actuator |
-| `docker-compose.prod.yml` | Production : `api` (réseau interne `bss-internal`, aucun port publié) + `caddy` HTTPS (`80`/`443`) |
-| `docker-compose.tunnel.yml` | Production alternative : `api` (réseau `bss-tunnel`, aucun port publié) + `cloudflared` |
-| `Dockerfile` | Build multi-stage Maven → JRE 21 (avec `curl` pour les healthchecks), exécution en utilisateur non-root |
-| `.env.example` | Modèle de variables d'environnement (`.env` ignoré par Git) |
-
-### 1) Développement (API conteneurisée, base Neon)
+Build et démarrage :
 
 ```bash
-cp .env.example .env   # renseigner les identifiants Neon + JWT + stockage objet
 docker compose up -d --build
 ```
 
-L'API est exposée sur `${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}` et se
-connecte directement à la branche Neon `production`. Santé : `GET /actuator/health`.
+Arrêt :
 
-### 2) Production — Caddy (HTTPS automatique)
+```bash
+docker compose down
+```
+
+Le fichier `docker-compose.yml` démarre l'API dans un conteneur. PostgreSQL et
+le stockage objet doivent être accessibles via les variables d'environnement.
+
+Les configurations supplémentaires disponibles sont :
+
+- `docker-compose.prod.yml` : Caddy et HTTPS.
+- `docker-compose.tunnel.yml` : Cloudflare Tunnel.
+- `docker-compose.monitoring.yml` : Prometheus, Grafana et Blackbox.
+
+Exemple de déploiement avec Caddy :
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 ```
 
-Seuls `80`/`443` sont exposés ; Caddy termine le TLS et proxifie vers `api:8080`
-sur le réseau interne `bss-internal`. Renseigner `BSS_DOMAIN` et `ACME_EMAIL`.
-
-### 3) Production — Cloudflare Tunnel (aucun port ouvert)
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
-```
-
-Configurer dans Cloudflare le routage du domaine vers `http://api:8080` et fournir
-`CLOUDFLARE_TUNNEL_TOKEN`.
-
-### Vérifications
-
-```bash
-docker compose config --quiet
-docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
-docker compose -f docker-compose.yml -f docker-compose.tunnel.yml config --quiet
-curl http://localhost:8080/actuator/health
-```
-
----
-
-## Lancement local
-
-Prérequis : un fichier `.env` renseigné (identifiants Neon, `JWT_SECRET` et
-stockage objet). Aucune base ni MinIO local n'est nécessaire.
-
-1. Copier le modèle et renseigner les secrets :
-
-   ```bash
-   cp .env.example .env
-   ```
-
-2. Charger les variables puis lancer l'application :
-
-   ```bash
-   export $(grep -v '^#' .env | xargs)   # ou configurer .env dans l'IDE
-   ./mvnw spring-boot:run
-   ```
-
-3. L'API écoute sur `http://localhost:8080` (surchargez `SERVER_PORT` si besoin).
-   Santé : `GET /actuator/health`.
-
-> Sur Windows PowerShell, chargez les variables via l'IDE ou un script, puis
-> lancez `.\mvnw.cmd spring-boot:run`.
-
----
-
 ## Tests
 
-Prérequis : accès à la branche Neon `test` et variables `DB_TEST_*`, `MINIO_*`,
-`JWT_SECRET` chargées depuis `.env`. Aucun PostgreSQL/MinIO local.
+Exécuter tous les tests :
 
 ```bash
-# Test de chargement du contexte + validation Flyway/Hibernate
-./mvnw test -Dtest=BssBackendApplicationTests
-
-# Tests d'intégration bout-en-bout des modules A → F
-./mvnw test -Dtest=ModulesIntegrationTests
-
-# Vérification complète (tests + packaging)
-./mvnw verify
+./mvnw test
 ```
 
-`ModulesIntegrationTests` couvre : authentification/RBAC, inscription unifiée
-(citoyen/entreprise/agent public), géographie et profils, services publics/procédures,
-demandes d'agent public, assistance, documents (Neon Object Storage), règles d'accès,
-CMS, audit, langues et notifications.
+Sous Windows :
 
----
+```powershell
+.\mvnw.cmd test
+```
 
-## CI/CD
+Nettoyage, compilation et tests complets :
 
-Deux workflows GitHub Actions, exécutés **uniquement contre Neon** (aucun service
-PostgreSQL/MinIO local dans les runners).
+```powershell
+.\mvnw.cmd clean test
+```
 
-Secrets GitHub requis : `DB_TEST_HOST`, `DB_TEST_PORT`, `DB_TEST_NAME`,
-`DB_TEST_USERNAME`, `DB_TEST_PASSWORD`, `DB_TEST_SSLMODE`, `MINIO_URL`,
-`MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET`, `JWT_SECRET`.
+Les tests utilisent le profil `test` et une base H2 PostgreSQL-compatible.
+Les tests d'intégration démarrent le serveur sur un port aléatoire.
 
-### `.github/workflows/ci.yml` — Sécurité & Qualité
-- **Gitleaks** : détection de secrets.
-- **Build + tests** (`mvn -B clean verify`) sur JDK 21, directement contre la
-  branche Neon `test` et le stockage objet Neon.
-- Un step vérifie la présence des secrets Neon et échoue explicitement s'ils
-  manquent.
-- **OWASP Dependency-Check** (audit CVE, si `NVD_API_KEY` fourni).
-- **SonarQube / SonarCloud** (si `SONAR_TOKEN` et `SONAR_HOST_URL` fournis).
-- Déclenché sur `push` et `pull_request` vers `main` et `develop`.
+Classes principales :
 
-### `.github/workflows/ci-et-auto-pr.yml` — Vérification & Auto PR
-- Build, migrations Flyway et tests (`./mvnw verify`) sur JDK 21 contre Neon
-  (branche `test`).
-- Vérification préalable des secrets Neon.
-- Tests d'intégration bout-en-bout des modules A → F.
-- Création et fusion automatique des PR :
-  - `dev-seth` / `dev-benisse` → `develop`
-  - `develop` → `main`
-- Nécessite le secret `AUTO_PR_TOKEN` (droits de création/fusion de PR).
+- `BssBackendApplicationTests` : chargement du contexte.
+- `ModulesIntegrationTests` : authentification, géographie, profils, services,
+  documents, CMS, audit, langues et modules intégrés.
+- `SimulationRefundProviderTest` : remboursement simulé.
+- `StripeTestClientAmountTest` : calcul des montants Stripe.
 
----
+Résultat connu :
 
-## Workflow Git
+- 11 tests réussis.
+- 0 échec.
+- 0 erreur.
 
-Branches : `main`, `develop`, `dev-seth`, `dev-benisse`.
+Les tests locaux ne remplacent pas une validation sur PostgreSQL Render/Neon
+ou une validation réelle avec les prestataires externes.
 
-Flux : `dev-*` → `develop` → `main` (avec PR automatiques via la CI).
+## Documentation OpenAPI
 
----
+SpringDoc génère automatiquement la documentation depuis les contrôleurs,
+DTO et annotations Spring.
 
-## Journal des réalisations
+Après démarrage :
 
-> Cette section est mise à jour à chaque nouveau point terminé.
+- Swagger UI : `/swagger-ui.html`
+- JSON OpenAPI : `/v3/api-docs`
 
-### Fait
+La documentation doit être utilisée pour vérifier les méthodes, paramètres,
+codes HTTP, schémas et rôles autorisés.
 
-- [x] Initialisation du projet backend Spring Boot (Burundi Smart Service).
-- [x] Configuration Maven / Java 21 / Spring Boot 4.2.0.
-- [x] Mise en place de `docker-compose` (PostgreSQL 16 + PostGIS 3.4).
-- [x] Configuration `application.yaml` avec profils `dev`, `test`, `prod`.
-- [x] Intégration Flyway (`ddl-auto: validate`).
-- [x] Création du schéma de base de données complet (migrations V1 → V12).
-- [x] Couche JPA : entités et repositories pour tous les modules métier.
-- [x] Énumérations métier (statuts, types, décisions, rôles, etc.).
-- [x] Configuration sécurité : JWT, rôles/permissions, sessions, vérifications, mot de passe.
-- [x] Configuration stockage MinIO.
-- [x] Configuration Actuator (`health`, `info`).
-- [x] Mise en place de la CI (Gitleaks, build/tests, OWASP, SonarQube).
-- [x] Mise en place de la CI de vérification + auto-PR.
-- [x] Correction de la configuration des workflows (syntaxe, permissions, versions d'actions).
-- [x] Configuration Docker à deux niveaux (LAN `192.168.28.167` + Internet sécurisé).
-- [x] Dockerfile multi-stage non-root, `.dockerignore` et `.env.example`.
-- [x] Réseau Docker dédié `bss-net`, healthcheck Postgres, création de `bss_db_test`.
-- [x] Reverse proxy Caddy (HTTPS) et option tunnel Cloudflare ; base jamais exposée sur Internet.
-- [x] CI auto-PR : utilisation d'un token dédié `AUTO_PR_TOKEN`.
-- [x] README actualisé (section « Lancement local » alignée sur Docker deux niveaux).
-- [x] Couche services (logique métier) et couche controllers / DTO pour tous les modules.
-- [x] Authentification et endpoints de sécurité (inscription, connexion, JWT, RBAC, sessions).
-- [x] Implémentation complète des modules A → F :
-  - A : sécurité, authentification, rôles/permissions ;
-  - B : géographie, profils citoyen/entreprise, vérifications ;
-  - C : services publics, procédures, étapes, exigences, informations officielles ;
-  - D : inscription unifiée et demandes d'agent public, vérifications, décisions ;
-  - E : assistance, messages, historique ;
-  - F : documents (stockage objet), règles d'accès, CMS, audit, langues, notifications.
-- [x] Service MinIO ajouté au `docker-compose` (image épinglée, healthcheck, volume, console `9001`).
-- [x] Tests d'intégration bout-en-bout des modules A → F (`ModulesIntegrationTests`).
-- [x] Tests de chargement du contexte Spring (`contextLoads`).
-- [x] Validation runtime : Flyway V1 → V13, Hibernate `ddl-auto=validate`, stockage objet opérationnel.
-- [x] `./mvnw verify` vert : 8 tests, 0 échec, JAR repackagé.
-- [x] Correction de la publication CMS : `contenu_snapshot` JSONB mappé et sérialisé dans `CmsService`.
-- [x] CI mise à jour (MinIO + variables `JWT_SECRET`, `MINIO_*`, `DB_*`) dans les deux workflows.
-- [x] **Bascule complète vers Neon** : base principale (`production`), base de test (`test`)
-  et stockage objet Neon (S3) ; suppression totale de PostgreSQL/PostGIS et MinIO locaux.
-- [x] Réécriture des 3 fichiers Docker Compose (`api` seule + Caddy / Cloudflare Tunnel),
-  suppression de l'override LAN et de l'init SQL local.
-- [x] `application.yaml` sans aucun fallback local (`jdbc:postgresql://${DB_HOST}...`,
-  `sslmode=require`), HikariCP adapté au serverless (`minimum-idle: 0`, `keepalive-time`).
-- [x] Client S3/MinIO aligné sur Neon Object Storage (endpoint HTTPS externe,
-  path-style, validation stricte des identifiants, création du bucket seulement s'il est absent).
-- [x] CI (les deux workflows) et README alignés sur Neon ; plus aucun conteneur
-  PostgreSQL/MinIO local dans les runners.
-- [x] Validation réelle sans conteneur : `docker compose config` OK sur les 3 fichiers,
-  `mvnw test` vert (8 tests) contre la branche Neon `test`, démarrage `spring-boot:run`
-  avec healthcheck `UP`.
-- [x] Alignement sur le cahier des charges Étudiant 1 : rôle `PUBLIC_AGENT` (« Agent public »),
-  permissions et type de document renommés par la migration `V13`.
-- [x] Inscription unifiée à 3 choix : `GET /api/auth/inscription/options` et
-  `POST /api/auth/inscription` (citoyen, entreprise, agent public) ; les anciens endpoints
-  `/inscription/citoyen` et `/inscription/entreprise` restent compatibles.
-- [x] Validation des demandes d'agent public réservée à `SUPER_ADMINISTRATEUR`, avec
-  interdiction d'auto-approbation ; test d'intégration dédié à l'inscription unifiée.
-- [x] Profil entreprise étendu : activités, spécialités et zones d'intervention
-  (`/api/entreprises/me/...`).
-- [x] Workflow de vérification entreprise : création de demandes, attachement de
-  documents, historique et décision (`/api/verifications-entreprises`).
-- [x] Place de marché BSS Market : catégories, produits, images, favoris,
-  signalements et modération (`/api/marche/**`).
-- [x] Abonnements (formules `STARTER`/`BUSINESS`/`PREMIUM` + souscriptions).
-- [x] Paiements : transactions, remboursements, webhooks et simulation Mobile Money
-  Lumicash/Ecocash (idempotence via `reference_interne`).
-- [x] Opportunités et candidatures, appels d'offres.
-- [x] Profils professionnels, recommandations personnalisées, tableau de bord
-  statistique et géolocalisation publique.
-- [x] Migrations Flyway **V14 → V24** pour l'ensemble des modules complémentaires.
-- [x] Documentation des endpoints via **OpenAPI/Swagger** (`springdoc-openapi`), avec
-  autorisation des endpoints de documentation dans `SecurityConfig`.
-- [x] Correction du conflit de démarrage des beans `EntrepriseController`
-  (noms de beans distincts pour les modules `profil` et `entreprise`).
-- [x] `.gitignore` complété (logs de crash JVM `hs_err_pid*.log`, `replay_pid*.log`).
+L'authentification interactive utilise le schéma HTTP Bearer JWT.
 
-### Changelog
+## Paiements et remboursements
 
-| Date | Changement |
+La documentation détaillée est disponible dans
+[PAIEMENTS_REMBOURSEMENTS.md](PAIEMENTS_REMBOURSEMENTS.md).
+
+Modes présents :
+
+| Mode | Utilisation |
 |---|---|
-| 2026-12-03 | Configuration Docker deux niveaux (LAN `192.168.28.167` + Internet sécurisé) |
-| 2026-12-03 | Image `bss-backend:local` validée (build multi-stage non-root) |
-| 2026-12-03 | Auto-PR : passage à `AUTO_PR_TOKEN` |
-| 2026-12-05 | Implémentation complète des modules A → F (services, controllers, DTO) |
-| 2026-12-05 | Tests d'intégration A → F + `contextLoads` ; `./mvnw verify` vert (7 tests) |
-| 2026-12-05 | Correction snapshot JSONB des versions CMS |
-| 2026-12-05 | Service MinIO dans docker-compose et démarrage MinIO en CI |
-| 2026-12-05 | Validation Flyway V1 → V12 + Hibernate validate sur PostgreSQL/PostGIS |
-| 2026-12-07 | Bascule 100 % Neon (base `production`/`test` + stockage objet S3) ; suppression des services locaux |
-| 2026-12-07 | Réécriture des 3 Docker Compose, Dockerfile (`curl`), MinioConfig et `application.yaml` |
-| 2026-12-07 | CI et README alignés sur Neon ; tests (8/8) et démarrage validés contre Neon |
-| 2026-12-07 | Migration `V13` : `ADMIN_PUBLIC` → `PUBLIC_AGENT` (Agent public), permissions et type de document alignés |
-| 2026-12-07 | Inscription unifiée à 3 choix (`/options` + `POST /api/auth/inscription`) ; création de la demande d'agent public en `EN_ATTENTE` sans rôle |
-| 2026-12-07 | Décision d'agent public réservée à `SUPER_ADMINISTRATEUR` + garde anti auto-approbation ; test d'intégration ajouté |
-| 2026-12-09 | Modules complémentaires : entreprise étendue, vérification entreprise, BSS Market, abonnements, paiements, opportunités, appels d'offres, profils professionnels, recommandations, statistiques, géolocalisation |
-| 2026-12-09 | Migrations Flyway `V14` → `V24` |
-| 2026-12-09 | Documentation OpenAPI/Swagger (`springdoc-openapi` 2.8.6) et endpoints de documentation publics |
-| 2026-12-09 | Correctif démarrage : conflit de beans `EntrepriseController` (noms distincts) |
+| Mobile Money simulation | Tests internes Lumicash/Ecocash |
+| Stripe test | Paiement test, webhook signé et remboursement test |
+| Remboursement simulation | Aucun transfert réel |
+| Prestataire réel | Nécessite des identifiants et une configuration de production |
 
-### Prochaines étapes
+Ne jamais déclarer réussi un paiement sans confirmation du prestataire.
 
-- [ ] Tests unitaires ciblés (Mockito) et mesure de couverture.
-- [ ] Jeu de données de démonstration (seed) pour les environnements de test.
-- [ ] Observabilité avancée (métriques, tracing) et alerting.
-- [ ] Durcissement production (rotation des secrets, sauvegardes, supervision du stockage Neon).
+## Déploiement
+
+Avant un déploiement :
+
+1. Configurer la base PostgreSQL.
+2. Configurer `JWT_SECRET`.
+3. Configurer les identifiants du Super Admin.
+4. Configurer CORS pour le frontend réel.
+5. Configurer `FRONTEND_URL`.
+6. Configurer le stockage objet.
+7. Configurer les clés Stripe si le module est utilisé.
+8. Vérifier les migrations Flyway.
+9. Vérifier les logs de démarrage.
+10. Vérifier les endpoints publics.
+11. Vérifier la création de `ACCUEIL`.
+12. Publier `ACCUEIL` depuis un compte Super Admin réel.
+
+Sur Render, Flyway doit avoir accès à la base configurée avec les migrations
+dans `src/main/resources/db/migration`. Une modification locale du schéma ne
+suffit pas : elle doit être enregistrée dans une nouvelle migration et déployée.
+
+Validation Render minimale :
+
+```http
+GET /actuator/health
+GET /api/public/cms/pages
+GET /api/public/cms/pages/ACCUEIL
+GET /api/geolocalisation/provinces
+GET /swagger-ui.html
+```
+
+## Gestion des erreurs
+
+Les exceptions métier sont centralisées dans `common/exception`.
+
+Codes principaux :
+
+| Code | Signification |
+|---:|---|
+| 400 | Requête invalide |
+| 401 | Authentification requise ou jeton invalide |
+| 403 | Permission insuffisante |
+| 404 | Ressource introuvable |
+| 409 | Conflit métier |
+| 500 | Erreur interne |
+| 503 | Dépendance ou ressource indisponible |
+
+Pour les ressources privées, les contrôles doivent toujours être effectués
+avec l'identifiant provenant du principal JWT.
+
+## Journal des modifications
+
+### CMS
+
+- Création des pages, sections, cartes et médias.
+- Historique des versions et restauration.
+- Initialisation automatique de la page `ACCUEIL`.
+- Conversion automatique de `PAGE_ACCUEIL` vers `ACCUEIL`.
+- Ajout de la migration V37.
+- Recherche publique insensible à la casse.
+
+### Géolocalisation
+
+- Référentiel géographique.
+- Localisations avec coordonnées.
+- Endpoints des établissements.
+- Recherche des entreprises vérifiées.
+- Recherche des administrations.
+- Recherche des services publics.
+- Recherche par rayon, province et commune.
+
+### Entreprises
+
+- Activités.
+- Spécialités.
+- Zones d'intervention.
+- Endpoint `/api/entreprises/me/zones-intervention`.
+- Ajout de l'opération `PUT` sur une zone de l'entreprise authentifiée.
+
+### Marché
+
+- Produits.
+- Images.
+- Favoris.
+- Signalements.
+- Modération.
+
+### Paiements
+
+- Abonnements.
+- Transactions.
+- Simulation Mobile Money.
+- Stripe test.
+- Remboursements.
+- Références internes pour l'idempotence.
+
+### Modules complémentaires
+
+- Opportunités.
+- Appels d'offres.
+- Profils professionnels.
+- Messagerie.
+- Chatbot.
+- Connaissances documentées.
+- Audit.
+- Statistiques.
+
+## Limitations actuelles
+
+- Les connexions aux prestataires externes nécessitent des identifiants réels.
+- Les prestataires doivent confirmer les paiements et remboursements.
+- Une page CMS créée automatiquement reste en brouillon.
+- Certaines fonctionnalités avancées doivent être validées avec les données
+  réelles de production.
+- Le frontend React et l'application Kotlin doivent utiliser les contrats
+  OpenAPI actualisés.
+
+## Licence
+
+Projet interne Burundi Smart Service. La licence de diffusion doit être ajoutée
+avant toute publication publique du dépôt.*** End Patch
