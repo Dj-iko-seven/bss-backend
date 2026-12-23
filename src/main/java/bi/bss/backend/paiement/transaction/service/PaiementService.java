@@ -11,4 +11,5 @@ public interface PaiementService {
     TransactionPaiement confirmerSucces(Long transactionId, String referenceProvider);
 
     List<TransactionPaiement> historique(Long utilisateurId);
+    TransactionPaiement obtenir(Long utilisateurId, Long transactionId);
 }

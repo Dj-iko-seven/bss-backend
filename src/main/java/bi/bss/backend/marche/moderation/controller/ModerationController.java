@@ -18,6 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import bi.bss.backend.marche.produit.dto.response.ProduitResponse;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Marche - Moderation", description = "Moderation du marche.")
@@ -28,6 +31,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ModerationController {
 
     private final ModerationService service;
+
+    @GetMapping("/produits/en-attente")
+    public Page<ProduitResponse> listerProduitsEnAttente(Pageable pageable) { return service.listerProduitsEnAttente(pageable); }
+
+    @PostMapping("/produits/{id}/decider")
+    public ProduitResponse deciderProduit(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable Long id,
+                                          @Valid @RequestBody DeciderModerationRequest request) {
+        return service.deciderProduit(principal.getId(), id, request);
+    }
 
     @GetMapping("/signalements")
     public List<SignalementProduit> lister(@RequestParam(required = false) String statut) {

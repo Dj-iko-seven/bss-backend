@@ -113,6 +113,16 @@ public class EntrepriseController {
         return entrepriseService.ajouterZoneIntervention(principal.getId(), request);
     }
 
+    @PutMapping("/me/zones-intervention/{id}")
+    @PreAuthorize("hasRole('ENTREPRISE')")
+    public ZoneInterventionResponse mettreAJourZoneIntervention(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @PathVariable("id") Long id,
+            @Valid @RequestBody AjouterZoneInterventionRequest request
+    ) {
+        return entrepriseService.mettreAJourZoneIntervention(principal.getId(), id, request);
+    }
+
     @DeleteMapping("/me/zones-intervention/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ENTREPRISE')")

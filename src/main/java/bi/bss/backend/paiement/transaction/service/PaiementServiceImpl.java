@@ -30,19 +30,22 @@ public class PaiementServiceImpl implements PaiementService {
         if (!s.getUtilisateur().getId().equals(utilisateurId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse");
         }
+        if (!"EN_ATTENTE".equals(s.getStatut())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "La souscription n'est pas payable");
+        }
+        String canal = req.canal().toUpperCase(Locale.ROOT);
+        if (!java.util.Set.of("LUMICASH", "ECOCASH", "BANQUE", "AUTRE").contains(canal)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Canal legacy invalide; utiliser le checkout Stripe TEST ou la simulation BSS");
+        }
         TransactionPaiement t = new TransactionPaiement();
         t.setUtilisateur(s.getUtilisateur());
         t.setSouscription(s);
-        try {
-            t.setPrestataire(req.canal() != null ? req.canal().toUpperCase(Locale.ROOT) : "AUTRE");
-        } catch (Exception ignored) {
-            t.setPrestataire("AUTRE");
-        }
-        t.setMontant(req.montant());
-        t.setDevise(req.devise() != null && !req.devise().isBlank() ? req.devise() : "FBu");
+        t.setPrestataire(canal);
+        t.setModePaiement(TransactionPaiement.ModePaiement.SIMULATION.name());
+        t.setMontant(s.getFormule().getPrixMensuel());
+        t.setDevise(s.getFormule().getDevise());
         t.setStatut(TransactionPaiement.StatutTransaction.PENDING.name());
-        t.setReferenceExterne(req.referenceExterne());
-        t.setReferenceInterne("TXN-" + System.currentTimeMillis() + "-" + (int) (Math.random() * 1000));
+        t.setReferenceInterne("TXN-" + java.util.UUID.randomUUID());
         return transactionRepo.save(t);
     }
 
@@ -50,6 +53,15 @@ public class PaiementServiceImpl implements PaiementService {
     @Transactional(readOnly = true)
     public java.util.List<TransactionPaiement> historique(Long utilisateurId) {
         return transactionRepo.findByUtilisateurIdOrderByDateCreationDesc(utilisateurId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public TransactionPaiement obtenir(Long utilisateurId, Long transactionId) {
+        TransactionPaiement t = transactionRepo.findById(transactionId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction introuvable"));
+        if (!t.getUtilisateur().getId().equals(utilisateurId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction introuvable");
+        return t;
     }
 
     @Override

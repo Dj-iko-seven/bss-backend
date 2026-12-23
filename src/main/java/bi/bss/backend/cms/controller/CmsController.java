@@ -165,4 +165,11 @@ public class CmsController {
     public List<CmsDtos.VersionReponse> listerVersions(@PathVariable Long id) {
         return cmsService.listerVersions(id);
     }
+
+    @PostMapping("/cms/pages/{id}/versions/{versionId}/restaurer")
+    @PreAuthorize(GESTION)
+    public CmsDtos.PageDetailReponse restaurerVersion(@PathVariable Long id,
+                                                      @PathVariable Long versionId) {
+        return cmsService.restaurerVersion(id, versionId);
+    }
 }
