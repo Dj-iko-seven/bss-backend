@@ -13,6 +13,7 @@ import bi.bss.backend.cms.repository.PageCmsRepository;
 import bi.bss.backend.cms.repository.SectionCmsRepository;
 import bi.bss.backend.cms.repository.VersionCmsRepository;
 import bi.bss.backend.common.exception.RessourceNotFoundException;
+import bi.bss.backend.common.exception.ConflitException;
 import bi.bss.backend.document.entity.Document;
 import bi.bss.backend.document.repository.DocumentRepository;
 import bi.bss.backend.enums.StatutCms;
@@ -61,7 +62,7 @@ public class CmsService {
 
     @Transactional(readOnly = true)
     public CmsDtos.PageDetailReponse pagePublique(String code) {
-        PageCms page = pageRepository.findByCode(code)
+        PageCms page = pageRepository.findByCodeIgnoreCase(code.trim())
                 .filter(p -> p.getStatut() == StatutCms.PUBLIE)
                 .orElseThrow(() -> new RessourceNotFoundException("Page CMS publiee avec le code " + code));
         return construireDetail(page, true);
@@ -79,8 +80,12 @@ public class CmsService {
 
     @Transactional
     public CmsDtos.PageReponse creerPage(CmsDtos.PageRequete requete) {
+        String code = requete.code().trim();
+        if (pageRepository.findByCodeIgnoreCase(code).isPresent()) {
+            throw new ConflitException("Une page CMS existe deja avec le code " + code);
+        }
         PageCms page = new PageCms();
-        page.setCode(requete.code());
+        page.setCode(code);
         page.setTitre(requete.titre());
         page.setStatut(StatutCms.BROUILLON);
         page.setCreePar(SecuriteUtils.utilisateurId());

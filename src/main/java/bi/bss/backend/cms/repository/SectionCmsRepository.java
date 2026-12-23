@@ -8,4 +8,6 @@ import java.util.List;
 public interface SectionCmsRepository extends JpaRepository<SectionCms, Long> {
 
     List<SectionCms> findByPageIdOrderByOrdreAffichageAsc(Long pageId);
+
+    boolean existsByPageIdAndCodeIgnoreCase(Long pageId, String code);
 }

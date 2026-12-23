@@ -350,6 +350,32 @@ class ModulesIntegrationTests {
     @Test
     @Order(6)
     void moduleF_documentsCmsAuditEtLangues() {
+        Rep<Map<String, Object>> accueilEnAttente = obtenir("/api/public/cms/pages/ACCUEIL", null);
+        assertEquals(404, accueilEnAttente.statut(), message(accueilEnAttente));
+
+        Rep<List<Map<String, Object>>> pagesAdministration = obtenirListe("/api/cms/pages", adminToken);
+        assertEquals(200, pagesAdministration.statut(), message(pagesAdministration));
+        Map<String, Object> accueil = pagesAdministration.corps().stream()
+                .filter(page -> "ACCUEIL".equalsIgnoreCase(String.valueOf(page.get("code"))))
+                .findFirst()
+                .orElseThrow();
+        long accueilId = nombre(accueil, "id");
+
+        Rep<Map<String, Object>> accueilDetail = obtenir("/api/cms/pages/" + accueilId, adminToken);
+        assertEquals(200, accueilDetail.statut(), message(accueilDetail));
+        assertNotNull(accueilDetail.corps().get("sections"));
+
+        Rep<Map<String, Object>> publicationAccueil = echanger(
+                "/api/cms/pages/" + accueilId + "/statut?statut=PUBLIE",
+                "PATCH", adminToken, null);
+        assertEquals(200, publicationAccueil.statut(), message(publicationAccueil));
+
+        Rep<Map<String, Object>> accueilPublie = obtenir("/api/public/cms/pages/accueil", null);
+        assertEquals(200, accueilPublie.statut(), message(accueilPublie));
+        assertEquals("ACCUEIL", accueilPublie.corps().get("page") == null
+                ? null
+                : ((Map<String, Object>) accueilPublie.corps().get("page")).get("code"));
+
         Rep<Map<String, Object>> document = televerserDocument(citoyenToken, typeDocumentId,
                 "smoke.txt", "Contenu du document smoke");
         assertEquals(201, document.statut(), message(document));

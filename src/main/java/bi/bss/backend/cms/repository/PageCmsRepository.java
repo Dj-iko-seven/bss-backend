@@ -11,5 +11,7 @@ public interface PageCmsRepository extends JpaRepository<PageCms, Long> {
 
     Optional<PageCms> findByCode(String code);
 
+    Optional<PageCms> findByCodeIgnoreCase(String code);
+
     List<PageCms> findByStatut(StatutCms statut);
 }
