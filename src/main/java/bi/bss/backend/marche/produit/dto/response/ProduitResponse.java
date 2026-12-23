@@ -16,6 +16,7 @@ public record ProduitResponse(
         BigDecimal prix,
         String devise,
         Integer quantiteDisponible,
+        Boolean disponible,
         String localisationTextuelle,
         Produit.StatutProduit statut,
         Instant datePublication,

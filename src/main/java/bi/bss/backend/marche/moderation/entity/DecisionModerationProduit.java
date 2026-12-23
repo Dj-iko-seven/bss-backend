@@ -26,7 +26,7 @@ import java.time.Instant;
 public class DecisionModerationProduit {
 
     public enum DecisionModeration {
-        APPROUVER, MASQUER, SUPPRIMER_LOGIQUEMENT
+        APPROUVER, REFUSER, SUSPENDRE, REJETER_SIGNALEMENT, MASQUER, SUPPRIMER_LOGIQUEMENT
     }
 
     @Id

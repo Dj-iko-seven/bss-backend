@@ -104,12 +104,18 @@ management:
         http.server.requests: true
 
 bss:
+  stripe:
+    secret-key: ${STRIPE_SECRET_KEY:}
+    publishable-key: ${STRIPE_PUBLISHABLE_KEY:}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    success-url: ${STRIPE_SUCCESS_URL:${FRONTEND_URL:}/paiement/succes?session_id={CHECKOUT_SESSION_ID}}
+    cancel-url: ${STRIPE_CANCEL_URL:${FRONTEND_URL:}/paiement/annule}
   jwt:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
   super-admin:
-    email: ${SUPER_ADMIN_EMAIL:superadmin@bss.bi}
-    mot-de-passe: ${SUPER_ADMIN_PASSWORD:Bss@SuperAdmin2026!}
+    email: ${SUPER_ADMIN_EMAIL:}
+    mot-de-passe: ${SUPER_ADMIN_PASSWORD:}
   stockage:
     minio:
       url: ${MINIO_URL}

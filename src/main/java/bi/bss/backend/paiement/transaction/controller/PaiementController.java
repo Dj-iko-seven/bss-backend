@@ -41,8 +41,9 @@ public class PaiementController {
         return service.initier(principal.getId(), request);
     }
 
-    @Operation(summary = "Confirmer SUCCESS (dev/test)", description = "A remplacer par un webhook provider en production.")
+    @Operation(summary = "Confirmer SUCCESS (administration uniquement)", description = "Action de support legacy; Stripe est confirme uniquement par webhook signe.")
     @PostMapping("/{transactionId}/confirmer-succes")
+    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
     public TransactionPaiement confirmerSucces(
             @PathVariable Long transactionId,
             @RequestParam(required = false) String referenceProvider
@@ -60,5 +61,15 @@ public class PaiementController {
     @GetMapping("/me")
     public List<TransactionPaiement> mesPaiements(@AuthenticationPrincipal UtilisateurPrincipal principal) {
         return service.historique(principal.getId());
+    }
+
+    @GetMapping("/mes-paiements")
+    public List<TransactionPaiement> mesPaiementsAlias(@AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return service.historique(principal.getId());
+    }
+
+    @GetMapping("/{transactionId}")
+    public TransactionPaiement obtenir(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable Long transactionId) {
+        return service.obtenir(principal.getId(), transactionId);
     }
 }
