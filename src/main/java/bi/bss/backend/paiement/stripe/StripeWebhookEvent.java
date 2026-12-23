@@ -1,0 +1,4 @@
+package bi.bss.backend.paiement.stripe;
+import jakarta.persistence.*;import lombok.Getter;import lombok.NoArgsConstructor;import lombok.Setter;import org.hibernate.annotations.CreationTimestamp;import java.time.Instant;
+@Entity @Table(name="stripe_webhook_events") @Getter @Setter @NoArgsConstructor
+public class StripeWebhookEvent {@Id @GeneratedValue(strategy=GenerationType.IDENTITY)private Long id;@Column(name="event_id",nullable=false,unique=true)private String eventId;@Column(name="event_type",nullable=false)private String eventType;@CreationTimestamp @Column(name="received_at",nullable=false,updatable=false)private Instant receivedAt;@Column(name="processed_at")private Instant processedAt;@Column(nullable=false)private String statut="RECU";@Column(columnDefinition="TEXT")private String erreur;}

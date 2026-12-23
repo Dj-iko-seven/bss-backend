@@ -183,18 +183,41 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         }
         ZoneInterventionEntreprise z = new ZoneInterventionEntreprise();
         z.setProfilEntreprise(p);
+        appliquerZone(z, req);
+        return toZoneResponse(zoneInterventionEntrepriseRepository.save(z));
+    }
+
+    @Override
+    public ZoneInterventionResponse mettreAJourZoneIntervention(Long utilisateurId, Long zoneId, AjouterZoneInterventionRequest req) {
+        ProfilEntreprise p = requireProfil(utilisateurId);
+        if (req.provinceId() == null && req.communeId() == null && (req.libelleZone() == null || req.libelleZone().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Preciser une province, une commune ou un libelle");
+        }
+        ZoneInterventionEntreprise z = zoneInterventionEntrepriseRepository.findById(zoneId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Zone introuvable"));
+        if (!z.getProfilEntreprise().getId().equals(p.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse");
+        }
+        appliquerZone(z, req);
+        return toZoneResponse(zoneInterventionEntrepriseRepository.save(z));
+    }
+
+    private void appliquerZone(ZoneInterventionEntreprise z, AjouterZoneInterventionRequest req) {
         if (req.provinceId() != null) {
             Province pr = provinceRepository.findById(req.provinceId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Province introuvable"));
             z.setProvince(pr);
+        } else {
+            z.setProvince(null);
         }
         if (req.communeId() != null) {
             Commune c = communeRepository.findById(req.communeId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Commune introuvable"));
             z.setCommune(c);
+        } else {
+            z.setCommune(null);
         }
-        z.setLibelleZone(req.libelleZone());
-        return toZoneResponse(zoneInterventionEntrepriseRepository.save(z));
+        z.setLibelleZone(req.libelleZone() == null ? null : req.libelleZone().trim());
     }
 
     @Override

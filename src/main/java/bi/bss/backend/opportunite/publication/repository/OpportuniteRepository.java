@@ -12,4 +12,6 @@ public interface OpportuniteRepository extends JpaRepository<Opportunite, Long> 
     Optional<Opportunite> findByReferencePublique(UUID referencePublique);
 
     Page<Opportunite> findByStatutAndEstSupprimeLogiqueFalse(String statut, Pageable pageable);
+
+    Page<Opportunite> findByPublieParIdAndEstSupprimeLogiqueFalse(Long utilisateurId, Pageable pageable);
 }

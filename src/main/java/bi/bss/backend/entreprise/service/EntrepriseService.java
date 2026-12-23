@@ -32,5 +32,7 @@ public interface EntrepriseService {
 
     ZoneInterventionResponse ajouterZoneIntervention(Long utilisateurId, AjouterZoneInterventionRequest req);
 
+    ZoneInterventionResponse mettreAJourZoneIntervention(Long utilisateurId, Long zoneId, AjouterZoneInterventionRequest req);
+
     void supprimerZoneIntervention(Long utilisateurId, Long zoneId);
 }

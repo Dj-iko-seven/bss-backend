@@ -1,0 +1,4 @@
+package bi.bss.backend.chatbot.entity;
+import bi.bss.backend.securite.entity.Utilisateur; import com.fasterxml.jackson.annotation.JsonIgnore; import jakarta.persistence.*; import lombok.Getter; import lombok.NoArgsConstructor; import lombok.Setter; import java.time.Instant;
+@Entity @Table(name="conversations_chatbot") @Getter @Setter @NoArgsConstructor
+public class ConversationChatbot {@Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; @JsonIgnore @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="citoyen_id",nullable=false) private Utilisateur citoyen; private String titre; @Column(nullable=false) private String langue="fr"; @Column(nullable=false) private String statut="ACTIVE"; @Column(name="date_creation",insertable=false,updatable=false) private Instant dateCreation; @Column(name="date_derniere_activite",insertable=false,updatable=false) private Instant dateDerniereActivite;}

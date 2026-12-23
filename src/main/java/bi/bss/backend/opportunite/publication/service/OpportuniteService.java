@@ -13,4 +13,7 @@ public interface OpportuniteService {
     OpportuniteResponse creer(Long utilisateurId, CreerOpportuniteRequest req);
 
     OpportuniteResponse publier(Long utilisateurId, Long id);
+    Page<OpportuniteResponse> mesOpportunites(Long utilisateurId, Pageable pageable);
+    OpportuniteResponse modifier(Long utilisateurId, Long id, CreerOpportuniteRequest req);
+    void supprimer(Long utilisateurId, Long id);
 }

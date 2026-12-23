@@ -31,7 +31,7 @@ import java.util.UUID;
 public class Produit {
 
     public enum StatutProduit {
-        BROUILLON, PUBLIE, MASQUE, SUPPRIME
+        BROUILLON, EN_ATTENTE_VALIDATION, PUBLIE, REFUSE, SUSPENDU, ARCHIVE, MASQUE, SUPPRIME
     }
 
     @Id
@@ -63,6 +63,9 @@ public class Produit {
 
     @Column(name = "quantite_disponible")
     private Integer quantiteDisponible;
+
+    @Column(nullable = false)
+    private Boolean disponible = true;
 
     @Column(name = "localisation_textuelle", length = 255)
     private String localisationTextuelle;

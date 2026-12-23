@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.UUID;
 
@@ -41,7 +43,7 @@ public class ProduitController {
     }
 
     @GetMapping("/me")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
     public Page<ProduitResponse> mesProduits(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             Pageable pageable
@@ -62,7 +64,7 @@ public class ProduitController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
     public ProduitResponse creer(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             @Valid @RequestBody CreerProduitRequest request
@@ -71,7 +73,7 @@ public class ProduitController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
     public ProduitResponse mettreAJour(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             @PathVariable Long id,
@@ -81,7 +83,7 @@ public class ProduitController {
     }
 
     @PostMapping("/{id}/publier")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
     public ProduitResponse publier(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             @PathVariable Long id
@@ -89,9 +91,19 @@ public class ProduitController {
         return produitService.publier(principal.getId(), id);
     }
 
+    @PatchMapping("/{id}/disponibilite")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
+    public ProduitResponse modifierDisponibilite(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @PathVariable Long id,
+            @RequestParam boolean disponible
+    ) {
+        return produitService.modifierDisponibilite(principal.getId(), id, disponible);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("hasAnyRole('CITOYEN','ENTREPRISE')")
     public void supprimer(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
             @PathVariable Long id

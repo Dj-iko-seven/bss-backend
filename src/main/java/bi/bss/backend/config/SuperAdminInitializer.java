@@ -48,6 +48,10 @@ public class SuperAdminInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (email == null || email.isBlank() || motDePasse == null || motDePasse.isBlank()) {
+            log.warn("Initialisation du super administrateur ignorée: SUPER_ADMIN_EMAIL et SUPER_ADMIN_PASSWORD doivent être configurés");
+            return;
+        }
         if (utilisateurRoleRepository.existsByRoleCode(CodeRole.SUPER_ADMINISTRATEUR)) {
             return;
         }

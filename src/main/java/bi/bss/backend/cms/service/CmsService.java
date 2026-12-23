@@ -96,6 +96,7 @@ public class CmsService {
         page.setTitre(requete.titre());
         page.setModifiePar(SecuriteUtils.utilisateurId());
         page = pageRepository.save(page);
+        creerVersion(page);
         return mapperPage(page);
     }
 
@@ -106,21 +107,19 @@ public class CmsService {
         page.setModifiePar(SecuriteUtils.utilisateurId());
         if (statut == StatutCms.PUBLIE) {
             page.setDatePublication(Instant.now());
-            creerVersion(page);
         }
         page = pageRepository.save(page);
+        creerVersion(page);
         return mapperPage(page);
     }
 
     @Transactional
     public void supprimerPage(Long id) {
         PageCms page = chargerPage(id);
-        for (SectionCms section : sectionRepository.findByPageIdOrderByOrdreAffichageAsc(id)) {
-            carteRepository.deleteAll(carteRepository.findBySectionIdOrderByOrdreAffichageAsc(section.getId()));
-            sectionRepository.delete(section);
-        }
-        versionRepository.findByPageIdOrderByNumeroDesc(id).forEach(versionRepository::delete);
-        pageRepository.delete(page);
+        page.setStatut(StatutCms.ARCHIVE);
+        page.setModifiePar(SecuriteUtils.utilisateurId());
+        pageRepository.save(page);
+        creerVersion(page);
     }
 
     @Transactional(readOnly = true)
@@ -135,7 +134,9 @@ public class CmsService {
         SectionCms section = new SectionCms();
         section.setPage(chargerPage(pageId));
         appliquerSection(section, requete);
-        return mapperSection(sectionRepository.save(section));
+        section = sectionRepository.save(section);
+        creerVersion(section.getPage());
+        return mapperSection(section);
     }
 
     @Transactional
@@ -143,13 +144,17 @@ public class CmsService {
         SectionCms section = sectionRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Section CMS", id));
         appliquerSection(section, requete);
-        return mapperSection(sectionRepository.save(section));
+        section = sectionRepository.save(section);
+        creerVersion(section.getPage());
+        return mapperSection(section);
     }
 
     @Transactional
     public void supprimerSection(Long id) {
         SectionCms section = sectionRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Section CMS", id));
+        PageCms page = section.getPage();
+        creerVersion(page);
         carteRepository.deleteAll(carteRepository.findBySectionIdOrderByOrdreAffichageAsc(id));
         sectionRepository.delete(section);
     }
@@ -165,7 +170,9 @@ public class CmsService {
         CarteCms carte = new CarteCms();
         carte.setSection(chargerSection(sectionId));
         appliquerCarte(carte, requete);
-        return mapperCarte(carteRepository.save(carte));
+        carte = carteRepository.save(carte);
+        creerVersion(carte.getSection().getPage());
+        return mapperCarte(carte);
     }
 
     @Transactional
@@ -173,13 +180,18 @@ public class CmsService {
         CarteCms carte = carteRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Carte CMS", id));
         appliquerCarte(carte, requete);
-        return mapperCarte(carteRepository.save(carte));
+        carte = carteRepository.save(carte);
+        creerVersion(carte.getSection().getPage());
+        return mapperCarte(carte);
     }
 
     @Transactional
     public void supprimerCarte(Long id) {
-        carteRepository.delete(carteRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Carte CMS", id)));
+        CarteCms carte = carteRepository.findById(id)
+                .orElseThrow(() -> new RessourceNotFoundException("Carte CMS", id));
+        PageCms page = carte.getSection().getPage();
+        creerVersion(page);
+        carteRepository.delete(carte);
     }
 
     @Transactional(readOnly = true)
@@ -207,6 +219,73 @@ public class CmsService {
         chargerPage(pageId);
         return versionRepository.findByPageIdOrderByNumeroDesc(pageId).stream()
                 .map(this::mapperVersion).toList();
+    }
+
+    @Transactional
+    public CmsDtos.PageDetailReponse restaurerVersion(Long pageId, Long versionId) {
+        PageCms page = chargerPage(pageId);
+        VersionCms version = versionRepository.findById(versionId)
+                .filter(candidate -> candidate.getPage().getId().equals(pageId))
+                .orElseThrow(() -> new RessourceNotFoundException("Version CMS", versionId));
+
+        CmsDtos.PageDetailReponse snapshot;
+        try {
+            snapshot = objectMapper.readValue(version.getContenuSnapshot(), CmsDtos.PageDetailReponse.class);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Impossible de lire la version CMS " + versionId, ex);
+        }
+
+        // Keep the content being replaced as a new immutable history entry.
+        creerVersion(page);
+        for (SectionCms section : sectionRepository.findByPageIdOrderByOrdreAffichageAsc(pageId)) {
+            carteRepository.deleteAll(carteRepository.findBySectionIdOrderByOrdreAffichageAsc(section.getId()));
+            sectionRepository.delete(section);
+        }
+
+        page.setCode(snapshot.page().code());
+        page.setTitre(snapshot.page().titre());
+        page.setStatut(snapshot.page().statut());
+        page.setDatePublication(snapshot.page().datePublication());
+        page.setModifiePar(SecuriteUtils.utilisateurId());
+        if (page.getStatut() == StatutCms.PUBLIE && page.getDatePublication() == null) {
+            page.setDatePublication(Instant.now());
+        }
+        pageRepository.saveAndFlush(page);
+
+        for (CmsDtos.SectionDetailReponse sectionDetail : snapshot.sections()) {
+            SectionCms section = new SectionCms();
+            section.setPage(page);
+            CmsDtos.SectionReponse sectionData = sectionDetail.section();
+            section.setCode(sectionData.code());
+            section.setTitre(sectionData.titre());
+            section.setContenu(sectionData.contenu());
+            section.setOrdreAffichage(sectionData.ordreAffichage());
+            section.setEstVisible(sectionData.estVisible());
+            section = sectionRepository.save(section);
+
+            for (CmsDtos.CarteReponse carteData : sectionDetail.cartes()) {
+                CarteCms carte = new CarteCms();
+                carte.setSection(section);
+                carte.setTitre(carteData.titre());
+                carte.setDescription(carteData.description());
+                carte.setLien(carteData.lien());
+                carte.setOrdreAffichage(carteData.ordreAffichage());
+                carteRepository.save(carte);
+            }
+        }
+
+        VersionCms restored = new VersionCms();
+        restored.setPage(page);
+        restored.setNumero(versionRepository.findFirstByPageIdOrderByNumeroDesc(pageId)
+                .map(existing -> existing.getNumero() + 1).orElse(1));
+        restored.setStatut(page.getStatut());
+        restored.setCreePar(SecuriteUtils.utilisateurId());
+        restored.setEstRestauree(true);
+        // The new entry records exactly what is now live; the selected historical row remains intact.
+        restored.setContenuSnapshot(serialiserSnapshot(page));
+        versionRepository.save(restored);
+        auditService.auditer(SecuriteUtils.utilisateurId(), "RESTAURATION_VERSION_CMS", "page_cms", pageId);
+        return construireDetail(page, false);
     }
 
     private void creerVersion(PageCms page) {

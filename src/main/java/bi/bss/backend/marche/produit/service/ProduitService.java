@@ -24,4 +24,6 @@ public interface ProduitService {
     ProduitResponse publier(Long utilisateurId, Long produitId);
 
     void supprimerLogiquement(Long utilisateurId, Long produitId);
+
+    ProduitResponse modifierDisponibilite(Long utilisateurId, Long produitId, boolean disponible);
 }

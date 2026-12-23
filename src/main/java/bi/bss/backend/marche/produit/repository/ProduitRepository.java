@@ -13,5 +13,10 @@ public interface ProduitRepository extends JpaRepository<Produit, Long> {
 
     Page<Produit> findByVendeurUtilisateurId(Long vendeurUtilisateurId, Pageable pageable);
 
+    long countByVendeurUtilisateurIdAndStatutInAndEstSupprimeLogiqueFalse(
+            Long vendeurUtilisateurId, java.util.Collection<Produit.StatutProduit> statuts);
+
     Page<Produit> findByStatut(Produit.StatutProduit statut, Pageable pageable);
+
+    Page<Produit> findByStatutAndDisponibleTrue(Produit.StatutProduit statut, Pageable pageable);
 }
