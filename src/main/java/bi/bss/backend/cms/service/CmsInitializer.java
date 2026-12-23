@@ -37,7 +37,7 @@ public class CmsInitializer implements ApplicationRunner {
             return pageRepository.save(page);
         });
 
-        ajouterSectionSiAbsente(accueil, "hero", "Bienvenue sur Burundi Smart Service", 
+        ajouterSectionSiAbsente(accueil, "hero", "Bienvenue sur Burundi Smart Service",
                 "Accédez aux services publics, démarches, entreprises et opportunités depuis une seule plateforme.",
                 1);
         ajouterSectionSiAbsente(accueil, "presentation_bss", "À propos de BSS",
