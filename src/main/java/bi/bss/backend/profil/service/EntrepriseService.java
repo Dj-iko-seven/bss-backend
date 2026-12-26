@@ -30,6 +30,8 @@ public class EntrepriseService {
     private final ProfilEntrepriseRepository profilEntrepriseRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final LocalisationRepository localisationRepository;
+    private final bi.bss.backend.geographie.repository.ProvinceRepository provinceRepository;
+    private final bi.bss.backend.geographie.repository.CommuneRepository communeRepository;
     private final DocumentRepository documentRepository;
     private final VerificationEntrepriseRepository verificationRepository;
     private final DecisionVerificationEntrepriseRepository decisionRepository;
@@ -39,6 +41,8 @@ public class EntrepriseService {
     public EntrepriseService(ProfilEntrepriseRepository profilEntrepriseRepository,
                              UtilisateurRepository utilisateurRepository,
                              LocalisationRepository localisationRepository,
+                             bi.bss.backend.geographie.repository.ProvinceRepository provinceRepository,
+                             bi.bss.backend.geographie.repository.CommuneRepository communeRepository,
                              DocumentRepository documentRepository,
                              VerificationEntrepriseRepository verificationRepository,
                              DecisionVerificationEntrepriseRepository decisionRepository,
@@ -47,6 +51,8 @@ public class EntrepriseService {
         this.profilEntrepriseRepository = profilEntrepriseRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.localisationRepository = localisationRepository;
+        this.provinceRepository = provinceRepository;
+        this.communeRepository = communeRepository;
         this.documentRepository = documentRepository;
         this.verificationRepository = verificationRepository;
         this.decisionRepository = decisionRepository;
@@ -66,11 +72,15 @@ public class EntrepriseService {
         profil.setNomCommercial(requete.nomCommercial());
         profil.setNumeroEnregistrement(requete.numeroEnregistrement());
         profil.setIdentifiantFiscal(requete.identifiantFiscal());
+        profil.setSecteurActivite(requete.secteurActivite());
         profil.setDescriptionActivite(requete.descriptionActivite());
         profil.setTelephoneEntreprise(requete.telephoneEntreprise());
         profil.setEmailEntreprise(requete.emailEntreprise());
         profil.setAdresse(requete.adresse());
         profil.setLocalisation(chargerLocalisation(requete.localisationId()));
+        profil.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId()).orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
+        profil.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId()).orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        profil.setInformationsComplementaires(requete.informationsComplementaires());
         profil.setDocumentLogo(chargerDocument(requete.documentLogoId()));
         profil = profilEntrepriseRepository.save(profil);
         auditService.auditer(profil.getUtilisateur(), "MISE_A_JOUR_PROFIL_ENTREPRISE", "profil_entreprise",
@@ -173,11 +183,15 @@ public class EntrepriseService {
                 profil.getNomCommercial(),
                 profil.getNumeroEnregistrement(),
                 profil.getIdentifiantFiscal(),
+                profil.getSecteurActivite(),
                 profil.getDescriptionActivite(),
                 profil.getTelephoneEntreprise(),
                 profil.getEmailEntreprise(),
                 profil.getAdresse(),
                 profil.getLocalisation() == null ? null : profil.getLocalisation().getId(),
+                profil.getProvince() == null ? null : profil.getProvince().getId(),
+                profil.getCommune() == null ? null : profil.getCommune().getId(),
+                profil.getInformationsComplementaires(),
                 profil.getStatutVerification(),
                 profil.getDocumentLogo() == null ? null : profil.getDocumentLogo().getId(),
                 profil.getDateCreation(),
@@ -185,3 +199,7 @@ public class EntrepriseService {
         );
     }
 }
+
+
+
+

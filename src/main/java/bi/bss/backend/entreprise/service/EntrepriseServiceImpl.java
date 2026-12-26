@@ -17,6 +17,11 @@ import bi.bss.backend.entreprise.repository.ActiviteEntrepriseRepository;
 import bi.bss.backend.entreprise.repository.SecteurActiviteRepository;
 import bi.bss.backend.entreprise.repository.SpecialiteEntrepriseRepository;
 import bi.bss.backend.entreprise.repository.ZoneInterventionEntrepriseRepository;
+import bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse;
+import bi.bss.backend.entreprise.entity.DocumentEntreprise;
+import bi.bss.backend.entreprise.repository.DocumentEntrepriseRepository;
+import bi.bss.backend.document.entity.Document;
+import bi.bss.backend.document.repository.DocumentRepository;
 import bi.bss.backend.enums.StatutVerificationEntreprise;
 import bi.bss.backend.geographie.entity.Commune;
 import bi.bss.backend.geographie.entity.Localisation;
@@ -50,6 +55,8 @@ public class EntrepriseServiceImpl implements EntrepriseService {
     private final ProvinceRepository provinceRepository;
     private final CommuneRepository communeRepository;
     private final ZoneInterventionEntrepriseRepository zoneInterventionEntrepriseRepository;
+    private final DocumentEntrepriseRepository documentEntrepriseRepository;
+    private final DocumentRepository documentRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -80,6 +87,7 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         p.setNomCommercial(req.nomCommercial());
         p.setNumeroEnregistrement(req.numeroEnregistrement());
         p.setIdentifiantFiscal(req.identifiantFiscal());
+        p.setSecteurActivite(req.secteurActivite());
         p.setDescriptionActivite(req.descriptionActivite());
         p.setTelephoneEntreprise(req.telephoneEntreprise());
         p.setEmailEntreprise(req.emailEntreprise());
@@ -92,6 +100,11 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         } else {
             p.setLocalisation(null);
         }
+        p.setProvince(req.provinceId() == null ? null : provinceRepository.findById(req.provinceId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Province introuvable")));
+        p.setCommune(req.communeId() == null ? null : communeRepository.findById(req.communeId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Commune introuvable")));
+        p.setInformationsComplementaires(req.informationsComplementaires());
 
         ProfilEntreprise saved = profilEntrepriseRepository.save(p);
         return toResponse(saved);
@@ -231,6 +244,54 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         zoneInterventionEntrepriseRepository.delete(z);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<DocumentEntrepriseResponse> listerJustificatifs(Long utilisateurId) {
+        ProfilEntreprise p = requireProfil(utilisateurId);
+        return documentEntrepriseRepository.findByProfilEntrepriseId(p.getId()).stream()
+                .map(this::toJustificatifResponse)
+                .toList();
+    }
+
+    @Override
+    public DocumentEntrepriseResponse ajouterJustificatif(Long utilisateurId, Long documentId, String typeJustificatif) {
+        ProfilEntreprise p = requireProfil(utilisateurId);
+        Document d = documentRepository.findById(documentId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Document introuvable"));
+        if (documentEntrepriseRepository.existsByProfilEntrepriseIdAndDocumentId(p.getId(), documentId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Justificatif deja associe");
+        }
+        DocumentEntreprise de = new DocumentEntreprise();
+        de.setProfilEntreprise(p);
+        de.setDocument(d);
+        de.setTypeJustificatif(typeJustificatif == null || typeJustificatif.isBlank() ? "AUTRE" : typeJustificatif.trim());
+        return toJustificatifResponse(documentEntrepriseRepository.save(de));
+    }
+
+    @Override
+    public void supprimerJustificatif(Long utilisateurId, Long id) {
+        ProfilEntreprise p = requireProfil(utilisateurId);
+        DocumentEntreprise de = documentEntrepriseRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Justificatif introuvable"));
+        if (!de.getProfilEntreprise().getId().equals(p.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse");
+        }
+        documentEntrepriseRepository.delete(de);
+    }
+
+    private DocumentEntrepriseResponse toJustificatifResponse(DocumentEntreprise de) {
+        Document d = de.getDocument();
+        return new DocumentEntrepriseResponse(
+                de.getId(),
+                d.getId(),
+                de.getTypeJustificatif(),
+                d.getNomOriginal(),
+                d.getTypeMime(),
+                d.getTaille(),
+                de.getDateCreation()
+        );
+    }
+
     private ProfilEntreprise requireProfil(Long utilisateurId) {
         return profilEntrepriseRepository.findByUtilisateurId(utilisateurId)
                 .orElseThrow(() -> new EntrepriseNonTrouveeException("Profil entreprise introuvable. Creez d'abord votre profil."));
@@ -244,11 +305,15 @@ public class EntrepriseServiceImpl implements EntrepriseService {
                 p.getNomCommercial(),
                 p.getNumeroEnregistrement(),
                 p.getIdentifiantFiscal(),
+                p.getSecteurActivite(),
                 p.getDescriptionActivite(),
                 p.getTelephoneEntreprise(),
                 p.getEmailEntreprise(),
                 p.getAdresse(),
                 p.getLocalisation() != null ? p.getLocalisation().getId() : null,
+                p.getProvince() != null ? p.getProvince().getId() : null,
+                p.getCommune() != null ? p.getCommune().getId() : null,
+                p.getInformationsComplementaires(),
                 p.getStatutVerification(),
                 p.getDocumentLogo() != null ? p.getDocumentLogo().getId() : null,
                 Boolean.TRUE.equals(p.getEstSupprime()),
@@ -278,3 +343,5 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         );
     }
 }
+
+

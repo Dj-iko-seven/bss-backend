@@ -46,4 +46,34 @@ public class CandidatureOpportuniteServiceImpl implements CandidatureOpportunite
     public List<CandidatureOpportunite> mesCandidatures(Long utilisateurId) {
         return candidatureRepo.findByCandidatId(utilisateurId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CandidatureOpportunite> candidaturesRecues(Long utilisateurId) {
+        return candidatureRepo.findByOpportunitePublieParId(utilisateurId);
+    }
+
+    @Override
+    public CandidatureOpportunite changerStatut(Long utilisateurId, Long candidatureId, String statut) {
+        if (statut == null || statut.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Statut requis");
+        }
+        String nouveau = statut.trim().toUpperCase();
+        if (!java.util.Set.of("SOUMISE", "EN_COURS", "ACCEPTEE", "REFUSEE", "RETIREE").contains(nouveau)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Statut invalide");
+        }
+        CandidatureOpportunite c = candidatureRepo.findById(candidatureId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Candidature introuvable"));
+        boolean candidat = c.getCandidat().getId().equals(utilisateurId);
+        boolean publieur = c.getOpportunite().getPubliePar().getId().equals(utilisateurId);
+        if ("RETIREE".equals(nouveau)) {
+            if (!candidat) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse");
+            }
+        } else if (!publieur) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acces refuse");
+        }
+        c.setStatut(nouveau);
+        return candidatureRepo.save(c);
+    }
 }

@@ -46,6 +46,12 @@ public class AdministrateurPublicController {
         return administrateurService.listerMesDemandes();
     }
 
+    @GetMapping("/demandes/moi/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public AdministrateurPublicDtos.DemandeDetailReponse consulterMoi(@PathVariable Long id) {
+        return administrateurService.consulterMoi(id);
+    }
+
     @GetMapping("/demandes/moi/{id}/documents")
     @PreAuthorize("isAuthenticated()")
     public List<AdministrateurPublicDtos.DocumentDemandeReponse> listerMesDocuments(@PathVariable Long id) {

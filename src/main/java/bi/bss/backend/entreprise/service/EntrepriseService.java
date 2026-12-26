@@ -35,4 +35,12 @@ public interface EntrepriseService {
     ZoneInterventionResponse mettreAJourZoneIntervention(Long utilisateurId, Long zoneId, AjouterZoneInterventionRequest req);
 
     void supprimerZoneIntervention(Long utilisateurId, Long zoneId);
+
+    java.util.List<bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse> listerJustificatifs(Long utilisateurId);
+
+    bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse ajouterJustificatif(Long utilisateurId, Long documentId, String typeJustificatif);
+
+    void supprimerJustificatif(Long utilisateurId, Long id);
 }
+
+

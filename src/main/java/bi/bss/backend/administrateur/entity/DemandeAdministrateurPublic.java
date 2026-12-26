@@ -41,6 +41,23 @@ public class DemandeAdministrateurPublic {
     @JoinColumn(name = "institution_id", nullable = false)
     private InstitutionPublique institution;
 
+    @Column(name = "ministere_rattachement", length = 150)
+    private String ministereRattachement;
+
+    @Column(name = "categorie_institution", length = 100)
+    private String categorieInstitution;
+
+    @Column(name = "adresse_institution", length = 255)
+    private String adresseInstitution;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "province_id")
+    private bi.bss.backend.geographie.entity.Province province;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "commune_id")
+    private bi.bss.backend.geographie.entity.Commune commune;
+
     @Column(name = "fonction", nullable = false, length = 150)
     private String fonction;
 

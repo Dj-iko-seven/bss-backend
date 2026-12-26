@@ -2,6 +2,7 @@ package bi.bss.backend.securite.service;
 
 import bi.bss.backend.administrateur.entity.DemandeAdministrateurPublic;
 import bi.bss.backend.administrateur.repository.DemandeAdministrateurPublicRepository;
+import bi.bss.backend.administrateur.repository.DocumentDemandeAdministrateurPublicRepository;
 import bi.bss.backend.audit.service.AuditService;
 import bi.bss.backend.common.exception.AccesRefuseException;
 import bi.bss.backend.common.exception.ConflitException;
@@ -9,6 +10,8 @@ import bi.bss.backend.common.exception.RegleMetierException;
 import bi.bss.backend.common.exception.RessourceNotFoundException;
 import bi.bss.backend.common.util.HachageUtils;
 import bi.bss.backend.common.util.RequeteUtils;
+import bi.bss.backend.document.repository.DocumentRepository;
+import bi.bss.backend.entreprise.repository.DocumentEntrepriseRepository;
 import bi.bss.backend.enums.CodeRole;
 import bi.bss.backend.enums.NiveauGravite;
 import bi.bss.backend.enums.ResultatOperation;
@@ -79,7 +82,9 @@ public class AuthService {
     private final UtilisateurRoleRepository utilisateurRoleRepository;
     private final ProfilCitoyenRepository profilCitoyenRepository;
     private final ProfilEntrepriseRepository profilEntrepriseRepository;
+    private final DocumentEntrepriseRepository documentEntrepriseRepository;
     private final DemandeAdministrateurPublicRepository demandeAdministrateurRepository;
+    private final DocumentDemandeAdministrateurPublicRepository documentDemandeAdministrateurPublicRepository;
     private final InstitutionPubliqueRepository institutionRepository;
     private final ProvinceRepository provinceRepository;
     private final CommuneRepository communeRepository;
@@ -90,6 +95,7 @@ public class AuthService {
     private final VerificationAdresseEmailRepository verificationEmailRepository;
     private final VerificationTelephoneRepository verificationTelephoneRepository;
     private final JetonReinitialisationMotDePasseRepository jetonRepository;
+    private final DocumentRepository documentRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final SessionService sessionService;
@@ -103,7 +109,9 @@ public class AuthService {
                        UtilisateurRoleRepository utilisateurRoleRepository,
                        ProfilCitoyenRepository profilCitoyenRepository,
                        ProfilEntrepriseRepository profilEntrepriseRepository,
+                       DocumentEntrepriseRepository documentEntrepriseRepository,
                        DemandeAdministrateurPublicRepository demandeAdministrateurRepository,
+                       DocumentDemandeAdministrateurPublicRepository documentDemandeAdministrateurPublicRepository,
                        InstitutionPubliqueRepository institutionRepository,
                        ProvinceRepository provinceRepository,
                        CommuneRepository communeRepository,
@@ -114,6 +122,7 @@ public class AuthService {
                        VerificationAdresseEmailRepository verificationEmailRepository,
                        VerificationTelephoneRepository verificationTelephoneRepository,
                        JetonReinitialisationMotDePasseRepository jetonRepository,
+                       DocumentRepository documentRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
                        SessionService sessionService,
@@ -126,7 +135,9 @@ public class AuthService {
         this.utilisateurRoleRepository = utilisateurRoleRepository;
         this.profilCitoyenRepository = profilCitoyenRepository;
         this.profilEntrepriseRepository = profilEntrepriseRepository;
+        this.documentEntrepriseRepository = documentEntrepriseRepository;
         this.demandeAdministrateurRepository = demandeAdministrateurRepository;
+        this.documentDemandeAdministrateurPublicRepository = documentDemandeAdministrateurPublicRepository;
         this.institutionRepository = institutionRepository;
         this.provinceRepository = provinceRepository;
         this.communeRepository = communeRepository;
@@ -137,6 +148,7 @@ public class AuthService {
         this.verificationEmailRepository = verificationEmailRepository;
         this.verificationTelephoneRepository = verificationTelephoneRepository;
         this.jetonRepository = jetonRepository;
+        this.documentRepository = documentRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.sessionService = sessionService;
@@ -183,10 +195,32 @@ public class AuthService {
         profil.setNomCommercial(requete.nomCommercial());
         profil.setNumeroEnregistrement(requete.numeroEnregistrement());
         profil.setIdentifiantFiscal(requete.identifiantFiscal());
+        profil.setSecteurActivite(requete.secteurActivite());
         profil.setTelephoneEntreprise(requete.telephone());
         profil.setEmailEntreprise(requete.email());
         profil.setAdresse(requete.adresse());
-        profilEntrepriseRepository.save(profil);
+        profil.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
+                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
+        profil.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
+                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        if (requete.documentLogoId() != null) {
+            profil.setDocumentLogo(documentRepository.findById(requete.documentLogoId())
+                    .orElseThrow(() -> new RessourceNotFoundException("Document", requete.documentLogoId())));
+        }
+        profil.setInformationsComplementaires(requete.informationsComplementaires());
+        profil = profilEntrepriseRepository.save(profil);
+        if (requete.documentsJustificatifs() != null) {
+            for (AuthDtos.DocumentInscriptionRequete docReq : requete.documentsJustificatifs()) {
+                if (docReq == null || docReq.documentId() == null) continue;
+                if (documentEntrepriseRepository.existsByProfilEntrepriseIdAndDocumentId(profil.getId(), docReq.documentId())) continue;
+                bi.bss.backend.entreprise.entity.DocumentEntreprise de = new bi.bss.backend.entreprise.entity.DocumentEntreprise();
+                de.setProfilEntreprise(profil);
+                de.setDocument(documentRepository.findById(docReq.documentId())
+                        .orElseThrow(() -> new RessourceNotFoundException("Document", docReq.documentId())));
+                de.setTypeJustificatif(docReq.typeJustificatif());
+                documentEntrepriseRepository.save(de);
+            }
+        }
 
         definirLangue(utilisateur, requete.codeLangue());
         notificationService.envoyer(utilisateur, "COMPTE",
@@ -249,6 +283,13 @@ public class AuthService {
         DemandeAdministrateurPublic demande = new DemandeAdministrateurPublic();
         demande.setUtilisateur(utilisateur);
         demande.setInstitution(institution);
+        demande.setMinistereRattachement(requete.ministereRattachement());
+        demande.setCategorieInstitution(requete.categorieInstitution());
+        demande.setAdresseInstitution(requete.adresseInstitution());
+        demande.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
+                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
+        demande.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
+                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
         demande.setFonction(requete.fonction());
         demande.setServiceDepartement(requete.serviceDepartement());
         demande.setTelephoneProfessionnel(requete.telephoneProfessionnel());
@@ -257,6 +298,17 @@ public class AuthService {
         demande.setStatut(StatutDemandeAdminPublic.EN_ATTENTE);
         demande.setCreePar(utilisateur.getId());
         demande = demandeAdministrateurRepository.save(demande);
+        if (requete.documentsJustificatifs() != null) {
+            for (AuthDtos.DocumentInscriptionRequete docReq : requete.documentsJustificatifs()) {
+                if (docReq == null || docReq.documentId() == null) continue;
+                bi.bss.backend.administrateur.entity.DocumentDemandeAdministrateurPublic doc = new bi.bss.backend.administrateur.entity.DocumentDemandeAdministrateurPublic();
+                doc.setDemande(demande);
+                doc.setDocument(documentRepository.findById(docReq.documentId())
+                        .orElseThrow(() -> new RessourceNotFoundException("Document", docReq.documentId())));
+                doc.setTypeJustificatif(docReq.typeJustificatif());
+                documentDemandeAdministrateurPublicRepository.save(doc);
+            }
+        }
 
         auditService.auditer(utilisateur, "SOUMISSION_DEMANDE_PUBLIC_AGENT",
                 "demande_administrateur_public", demande.getId());
@@ -552,3 +604,11 @@ public class AuthService {
         }).orElse(null);
     }
 }
+
+
+
+
+
+
+
+
