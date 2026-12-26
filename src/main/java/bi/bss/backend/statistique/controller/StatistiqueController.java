@@ -1,6 +1,7 @@
 package bi.bss.backend.statistique.controller;
 
 import bi.bss.backend.statistique.dto.TableauDeBordResponse;
+import bi.bss.backend.statistique.dto.TableauDeBordInstitutionResponse;
 import bi.bss.backend.statistique.service.StatistiqueService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,5 +24,12 @@ public class StatistiqueController {
     @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'PUBLIC_AGENT')")
     public TableauDeBordResponse tableauDeBord() {
         return statistiqueService.tableauDeBord();
+    }
+
+    @Operation(summary = "Tableau de bord limité à l'institution de l'agent public connecté")
+    @GetMapping("/tableau-de-bord/institution")
+    @PreAuthorize("hasRole('PUBLIC_AGENT')")
+    public TableauDeBordInstitutionResponse tableauDeBordInstitution() {
+        return statistiqueService.tableauDeBordInstitution();
     }
 }

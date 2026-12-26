@@ -542,12 +542,24 @@ cp .env.example .env
 ./mvnw spring-boot:run
 ```
 
-L'API utilise le port configuré par `SERVER_PORT`. Les services principaux sont :
+L'API utilise `PORT` lorsqu'il est fourni par la plateforme d'hébergement (Render), puis `SERVER_PORT` en local (8081 par défaut). Les services principaux sont :
 
 - API : `http://localhost:<SERVER_PORT>`
 - Swagger : `http://localhost:<SERVER_PORT>/swagger-ui.html`
 - OpenAPI : `http://localhost:<SERVER_PORT>/v3/api-docs`
 - Santé : `http://localhost:<SERVER_PORT>/actuator/health`
+- Readiness Render : `http://localhost:<SERVER_PORT>/actuator/health/readiness`
+- Métriques Prometheus : `http://localhost:<SERVER_PORT>/actuator/prometheus`
+
+### Monitoring sur Render
+
+Dans **Render Dashboard > service web > Settings > Health Checks**, configure le chemin :
+
+```text
+/actuator/health/readiness
+```
+
+Après le déploiement, les métriques CPU, mémoire et trafic HTTP sont visibles dans l'onglet **Metrics** du service. Les métriques applicatives Spring Boot/JVM sont exposées à `/actuator/prometheus` pour un collecteur Prometheus; elles ne sont pas ajoutées automatiquement aux graphiques natifs de Render.
 
 ## Docker
 

@@ -9,4 +9,8 @@ public interface CandidatureOpportuniteService {
     CandidatureOpportunite postuler(Long utilisateurId, CreerCandidatureRequest req);
 
     List<CandidatureOpportunite> mesCandidatures(Long utilisateurId);
+
+    List<CandidatureOpportunite> candidaturesRecues(Long utilisateurId);
+
+    CandidatureOpportunite changerStatut(Long utilisateurId, Long candidatureId, String statut);
 }

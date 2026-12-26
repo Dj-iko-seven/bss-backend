@@ -13,6 +13,8 @@ public record AppelOffresResponse(
         Boolean estOfficielPublic,
         String statut,
         Instant datePublication,
-        Instant dateLimite
+        Instant dateLimite,
+        Long institutionId,
+        Boolean estArchive
 ) {
 }

@@ -20,6 +20,8 @@ import bi.bss.backend.document.repository.DocumentRepository;
 import bi.bss.backend.enums.CodeRole;
 import bi.bss.backend.enums.DecisionDemandeAdminPublic;
 import bi.bss.backend.enums.StatutDemandeAdminPublic;
+import bi.bss.backend.geographie.repository.CommuneRepository;
+import bi.bss.backend.geographie.repository.ProvinceRepository;
 import bi.bss.backend.institution.entity.InstitutionPublique;
 import bi.bss.backend.institution.repository.InstitutionPubliqueRepository;
 import bi.bss.backend.notification.service.NotificationService;
@@ -41,6 +43,8 @@ public class AdministrateurPublicService {
     private final DocumentDemandeAdministrateurPublicRepository documentDemandeRepository;
     private final ProfilAdministrateurPublicRepository profilRepository;
     private final InstitutionPubliqueRepository institutionRepository;
+    private final ProvinceRepository provinceRepository;
+    private final CommuneRepository communeRepository;
     private final DocumentRepository documentRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final AuthService authService;
@@ -53,6 +57,8 @@ public class AdministrateurPublicService {
                                        DocumentDemandeAdministrateurPublicRepository documentDemandeRepository,
                                        ProfilAdministrateurPublicRepository profilRepository,
                                        InstitutionPubliqueRepository institutionRepository,
+                                       ProvinceRepository provinceRepository,
+                                       CommuneRepository communeRepository,
                                        DocumentRepository documentRepository,
                                        UtilisateurRepository utilisateurRepository,
                                        AuthService authService,
@@ -64,6 +70,8 @@ public class AdministrateurPublicService {
         this.documentDemandeRepository = documentDemandeRepository;
         this.profilRepository = profilRepository;
         this.institutionRepository = institutionRepository;
+        this.provinceRepository = provinceRepository;
+        this.communeRepository = communeRepository;
         this.documentRepository = documentRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.authService = authService;
@@ -88,6 +96,13 @@ public class AdministrateurPublicService {
         DemandeAdministrateurPublic demande = new DemandeAdministrateurPublic();
         demande.setUtilisateur(utilisateur);
         demande.setInstitution(chargerInstitution(requete.institutionId()));
+        demande.setMinistereRattachement(requete.ministereRattachement());
+        demande.setCategorieInstitution(requete.categorieInstitution());
+        demande.setAdresseInstitution(requete.adresseInstitution());
+        demande.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
+                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
+        demande.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
+                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
         demande.setFonction(requete.fonction());
         demande.setServiceDepartement(requete.serviceDepartement());
         demande.setTelephoneProfessionnel(requete.telephoneProfessionnel());
@@ -96,6 +111,17 @@ public class AdministrateurPublicService {
         demande.setStatut(StatutDemandeAdminPublic.EN_ATTENTE);
         demande.setCreePar(utilisateur.getId());
         demande = demandeRepository.save(demande);
+        if (requete.documentsJustificatifs() != null) {
+            for (AdministrateurPublicDtos.DocumentDemandeRequete docReq : requete.documentsJustificatifs()) {
+                if (docReq == null || docReq.documentId() == null) continue;
+                if (documentDemandeRepository.existsByDemandeIdAndDocumentId(demande.getId(), docReq.documentId())) continue;
+                DocumentDemandeAdministrateurPublic document = new DocumentDemandeAdministrateurPublic();
+                document.setDemande(demande);
+                document.setDocument(chargerDocument(docReq.documentId()));
+                document.setTypeJustificatif(docReq.typeJustificatif());
+                documentDemandeRepository.save(document);
+            }
+        }
         auditService.auditer(utilisateur, "SOUMISSION_DEMANDE_PUBLIC_AGENT",
                 "demande_administrateur_public", demande.getId());
         return mapperDemande(demande);
@@ -119,6 +145,20 @@ public class AdministrateurPublicService {
     @Transactional(readOnly = true)
     public AdministrateurPublicDtos.DemandeReponse consulter(Long id) {
         return mapperDemande(chargerDemande(id));
+    }
+
+    @Transactional(readOnly = true)
+    public AdministrateurPublicDtos.DemandeDetailReponse consulterMoi(Long id) {
+        DemandeAdministrateurPublic demande = chargerDemande(id);
+        if (!demande.getUtilisateur().getId().equals(SecuriteUtils.utilisateurId())) {
+            throw new AccesRefuseException("Cette demande ne vous appartient pas");
+        }
+        return construireDetail(demande);
+    }
+
+    @Transactional(readOnly = true)
+    public AdministrateurPublicDtos.DemandeDetailReponse consulterDetail(Long id) {
+        return construireDetail(chargerDemande(id));
     }
 
     @Transactional
@@ -261,6 +301,17 @@ public class AdministrateurPublicService {
         profilRepository.save(profil);
     }
 
+
+    private AdministrateurPublicDtos.DemandeDetailReponse construireDetail(DemandeAdministrateurPublic demande) {
+        var docs = documentDemandeRepository.findByDemandeId(demande.getId()).stream().map(this::mapperDocument).toList();
+        var verifs = verificationRepository.findByDemandeIdOrderByDateVerificationAsc(demande.getId()).stream()
+                .map(v -> new AdministrateurPublicDtos.VerificationReponse(v.getId(), v.getResultat().name(), v.getObservations(), v.getDateVerification(), v.getVerificateurUtilisateur().getId()))
+                .toList();
+        var decs = decisionRepository.findByDemandeIdOrderByDateDecisionAsc(demande.getId()).stream()
+                .map(d -> new AdministrateurPublicDtos.DecisionHistoriqueReponse(d.getId(), d.getDecision().name(), d.getMotif(), d.getDateDecision(), d.getDecideurUtilisateur().getId()))
+                .toList();
+        return new AdministrateurPublicDtos.DemandeDetailReponse(mapperDemande(demande), docs, verifs, decs);
+    }
     private DemandeAdministrateurPublic chargerDemande(Long id) {
         return demandeRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Demande administrateur public", id));
@@ -288,6 +339,11 @@ public class AdministrateurPublicService {
                 demande.getUtilisateur().getAdresseEmail(),
                 demande.getInstitution().getId(),
                 demande.getInstitution().getNomOfficiel(),
+                demande.getMinistereRattachement(),
+                demande.getCategorieInstitution(),
+                demande.getAdresseInstitution(),
+                demande.getProvince() == null ? null : demande.getProvince().getId(),
+                demande.getCommune() == null ? null : demande.getCommune().getId(),
                 demande.getFonction(),
                 demande.getServiceDepartement(),
                 demande.getTelephoneProfessionnel(),
@@ -325,3 +381,5 @@ public class AdministrateurPublicService {
         );
     }
 }
+
+

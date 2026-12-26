@@ -50,6 +50,9 @@ public class ProfilEntreprise {
     @Column(name = "identifiant_fiscal", length = 100)
     private String identifiantFiscal;
 
+    @Column(name = "secteur_activite", length = 150)
+    private String secteurActivite;
+
     @Column(name = "description_activite")
     private String descriptionActivite;
 
@@ -65,6 +68,17 @@ public class ProfilEntreprise {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "localisation_id")
     private Localisation localisation;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "province_id")
+    private bi.bss.backend.geographie.entity.Province province;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "commune_id")
+    private bi.bss.backend.geographie.entity.Commune commune;
+
+    @Column(name = "informations_complementaires")
+    private String informationsComplementaires;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "statut_verification", nullable = false, length = 30)

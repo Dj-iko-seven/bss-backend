@@ -20,6 +20,11 @@ public final class AdministrateurPublicDtos {
             String utilisateurEmail,
             Long institutionId,
             String institutionNom,
+            String ministereRattachement,
+            String categorieInstitution,
+            String adresseInstitution,
+            Long provinceId,
+            Long communeId,
             String fonction,
             String serviceDepartement,
             String telephoneProfessionnel,
@@ -34,11 +39,17 @@ public final class AdministrateurPublicDtos {
 
     public record DemandeRequete(
             @NotNull Long institutionId,
+            String ministereRattachement,
+            String categorieInstitution,
+            String adresseInstitution,
+            Long provinceId,
+            Long communeId,
             @NotBlank String fonction,
             String serviceDepartement,
             String telephoneProfessionnel,
             String emailProfessionnel,
-            String responsabilites
+            String responsabilites,
+            java.util.List<DocumentDemandeRequete> documentsJustificatifs
     ) {
     }
 
@@ -67,6 +78,15 @@ public final class AdministrateurPublicDtos {
             String typeJustificatif
     ) {
     }
+
+    public record VerificationReponse(Long id, String resultat, String observations, Instant dateVerification, Long verificateurUtilisateurId) {}
+    public record DecisionHistoriqueReponse(Long id, String decision, String motif, Instant dateDecision, Long decideurUtilisateurId) {}
+    public record DemandeDetailReponse(
+            DemandeReponse demande,
+            java.util.List<DocumentDemandeReponse> documents,
+            java.util.List<VerificationReponse> verifications,
+            java.util.List<DecisionHistoriqueReponse> decisions
+    ) {}
 
     public record ProfilReponse(
             Long id,

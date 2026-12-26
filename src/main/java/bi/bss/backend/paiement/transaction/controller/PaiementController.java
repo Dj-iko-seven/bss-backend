@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -71,5 +75,32 @@ public class PaiementController {
     @GetMapping("/{transactionId}")
     public TransactionPaiement obtenir(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable Long transactionId) {
         return service.obtenir(principal.getId(), transactionId);
+    }
+
+    @Operation(summary = "Reçu texte d'un paiement")
+    @GetMapping(value = "/{transactionId}/recu", produces = MediaType.TEXT_PLAIN_VALUE)
+    public ResponseEntity<String> recu(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable Long transactionId) {
+        String body = service.recuTexte(principal.getId(), transactionId);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"recu-paiement-" + transactionId + ".txt\"")
+                .body(body);
+    }
+
+    @Operation(summary = "Liste admin des paiements")
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    public List<TransactionPaiement> listerAdmin() {
+        return service.listerAdmin();
+    }
+
+    @Operation(summary = "Export CSV des paiements (admin)")
+    @GetMapping(value = "/admin/export", produces = "text/csv")
+    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    public ResponseEntity<byte[]> exporter() {
+        byte[] body = service.exporterCsv().getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"paiements.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(body);
     }
 }

@@ -34,6 +34,12 @@ public final class AuthDtos {
     ) {
     }
 
+    public record DocumentInscriptionRequete(
+            @NotNull Long documentId,
+            @NotBlank String typeJustificatif
+    ) {
+    }
+
     public record InscriptionEntrepriseRequete(
             @NotBlank @Email String email,
             @NotBlank @Size(min = 8, max = 100) String motDePasse,
@@ -41,8 +47,14 @@ public final class AuthDtos {
             @Size(max = 255) String nomCommercial,
             @Size(max = 100) String numeroEnregistrement,
             @Size(max = 100) String identifiantFiscal,
+            @Size(max = 150) String secteurActivite,
             @Size(max = 30) String telephone,
             @Size(max = 255) String adresse,
+            Long provinceId,
+            Long communeId,
+            Long documentLogoId,
+            String informationsComplementaires,
+            java.util.List<DocumentInscriptionRequete> documentsJustificatifs,
             String codeLangue
     ) {
     }
@@ -54,11 +66,17 @@ public final class AuthDtos {
             @NotBlank @Size(max = 100) String nom,
             @Size(max = 30) String telephone,
             @NotNull Long institutionId,
+            String ministereRattachement,
+            String categorieInstitution,
+            String adresseInstitution,
+            Long provinceId,
+            Long communeId,
             @NotBlank @Size(max = 150) String fonction,
             @Size(max = 150) String serviceDepartement,
             @Size(max = 30) String telephoneProfessionnel,
             @Size(max = 255) String emailProfessionnel,
             String responsabilites,
+            java.util.List<DocumentInscriptionRequete> documentsJustificatifs,
             String codeLangue
     ) {
     }

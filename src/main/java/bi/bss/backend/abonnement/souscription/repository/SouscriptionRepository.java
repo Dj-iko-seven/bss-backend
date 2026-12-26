@@ -10,4 +10,6 @@ public interface SouscriptionRepository extends JpaRepository<Souscription, Long
     List<Souscription> findByUtilisateurIdOrderByDateCreationDesc(Long utilisateurId);
 
     Optional<Souscription> findFirstByUtilisateurIdAndStatutOrderByDateFinDesc(Long utilisateurId, String statut);
+
+    List<Souscription> findByStatutOrderByDateCreationDesc(String statut);
 }

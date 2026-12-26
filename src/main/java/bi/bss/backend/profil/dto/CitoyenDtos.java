@@ -83,11 +83,15 @@ public final class CitoyenDtos {
             String nomCommercial,
             String numeroEnregistrement,
             String identifiantFiscal,
+            String secteurActivite,
             String descriptionActivite,
             String telephoneEntreprise,
             String emailEntreprise,
             String adresse,
             Long localisationId,
+            Long provinceId,
+            Long communeId,
+            String informationsComplementaires,
             StatutVerificationEntreprise statutVerification,
             Long documentLogoId,
             Instant dateCreation,
@@ -100,11 +104,15 @@ public final class CitoyenDtos {
             String nomCommercial,
             String numeroEnregistrement,
             String identifiantFiscal,
+            String secteurActivite,
             String descriptionActivite,
             String telephoneEntreprise,
             String emailEntreprise,
             String adresse,
             Long localisationId,
+            Long provinceId,
+            Long communeId,
+            String informationsComplementaires,
             Long documentLogoId
     ) {
     }
@@ -121,3 +129,4 @@ public final class CitoyenDtos {
     ) {
     }
 }
+

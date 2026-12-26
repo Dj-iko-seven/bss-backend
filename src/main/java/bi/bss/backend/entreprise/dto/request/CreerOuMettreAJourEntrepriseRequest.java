@@ -9,10 +9,14 @@ public record CreerOuMettreAJourEntrepriseRequest(
         @Size(max = 255) String nomCommercial,
         @Size(max = 100) String numeroEnregistrement,
         @Size(max = 100) String identifiantFiscal,
+        @Size(max = 255) String secteurActivite,
         String descriptionActivite,
         @Size(max = 30) String telephoneEntreprise,
         @Email @Size(max = 255) String emailEntreprise,
         @Size(max = 255) String adresse,
-        Long localisationId
+        Long localisationId,
+        Long provinceId,
+        Long communeId,
+        String informationsComplementaires
 ) {
 }

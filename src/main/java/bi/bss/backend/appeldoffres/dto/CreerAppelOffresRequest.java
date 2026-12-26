@@ -10,6 +10,9 @@ public record CreerAppelOffresRequest(
         @NotBlank String description,
         @Size(max = 255) String organismeNom,
         @Size(max = 255) String localisationTextuelle,
-        Instant dateLimite
+        Instant dateLimite,
+        Long institutionId,
+        Boolean estOfficielPublic
 ) {
 }
+

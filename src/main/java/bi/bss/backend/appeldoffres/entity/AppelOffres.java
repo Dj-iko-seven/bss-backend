@@ -73,6 +73,9 @@ public class AppelOffres {
     @Column(name = "est_supprime_logique", nullable = false)
     private Boolean estSupprimeLogique = false;
 
+    @Column(name = "est_archive", nullable = false)
+    private Boolean estArchive = false;
+
     @CreationTimestamp
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation;

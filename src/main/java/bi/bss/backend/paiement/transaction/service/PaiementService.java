@@ -12,4 +12,10 @@ public interface PaiementService {
 
     List<TransactionPaiement> historique(Long utilisateurId);
     TransactionPaiement obtenir(Long utilisateurId, Long transactionId);
+
+    String recuTexte(Long utilisateurId, Long transactionId);
+
+    List<TransactionPaiement> listerAdmin();
+
+    String exporterCsv();
 }
