@@ -3,7 +3,7 @@
 # ============================================================
 # Deux sources de monitoring :
 #  1) bss-backend        -> metriques applicatives Spring Boot (Micrometer)
-#                           NECESSITE /actuator/prometheus (actuellement absent)
+#                           exposees sur /actuator/prometheus
 #  2) bss-backend-health -> disponibilite / latence / code HTTP via blackbox
 #                           (fonctionne SANS modifier le backend)
 # ============================================================
@@ -31,8 +31,8 @@ scrape_configs:
       - PrometheusText0.0.4
     static_configs:
       - targets:
-          # Backend lance sur l'hote Windows (mvnw spring-boot:run) et Prometheus dans Docker.
-          - "host.docker.internal:8080"
+          # Backend lance sur l'hote Windows (mvnw spring-boot:run, port local 8081).
+          - "host.docker.internal:8081"
           # Si le backend tourne dans Docker Compose (meme reseau), remplacer par :
           # - "api:8080"
         labels:
@@ -49,7 +49,7 @@ scrape_configs:
     scrape_interval: 15s
     static_configs:
       - targets:
-          - "http://host.docker.internal:8080/actuator/health"
+          - "http://host.docker.internal:8081/actuator/health/readiness"
         labels:
           service: bss-backend
           environment: dev

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -128,5 +129,29 @@ public class EntrepriseController {
     @PreAuthorize("hasRole('ENTREPRISE')")
     public void supprimerZoneIntervention(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable("id") Long id) {
         entrepriseService.supprimerZoneIntervention(principal.getId(), id);
+    }
+
+    @GetMapping("/me/justificatifs")
+    @PreAuthorize("hasAnyRole('ENTREPRISE', 'SUPER_ADMINISTRATEUR')")
+    public List<bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse> listerJustificatifs(@AuthenticationPrincipal UtilisateurPrincipal principal) {
+        return entrepriseService.listerJustificatifs(principal.getId());
+    }
+
+    @PostMapping("/me/justificatifs")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('ENTREPRISE')")
+    public bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse ajouterJustificatif(
+            @AuthenticationPrincipal UtilisateurPrincipal principal,
+            @RequestParam("documentId") Long documentId,
+            @RequestParam(value = "typeJustificatif", required = false) String typeJustificatif
+    ) {
+        return entrepriseService.ajouterJustificatif(principal.getId(), documentId, typeJustificatif);
+    }
+
+    @DeleteMapping("/me/justificatifs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ENTREPRISE')")
+    public void supprimerJustificatif(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable("id") Long id) {
+        entrepriseService.supprimerJustificatif(principal.getId(), id);
     }
 }

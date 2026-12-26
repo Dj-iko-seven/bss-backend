@@ -65,6 +65,64 @@ public class PaiementServiceImpl implements PaiementService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public String recuTexte(Long utilisateurId, Long transactionId) {
+        TransactionPaiement t = obtenir(utilisateurId, transactionId);
+        String ref = t.getReferenceExterne() != null ? t.getReferenceExterne() : t.getReferenceInterne();
+        String souscription = t.getSouscription() == null ? "-" : String.valueOf(t.getSouscription().getId());
+        String formule = (t.getSouscription() != null && t.getSouscription().getFormule() != null)
+                ? t.getSouscription().getFormule().getLibelle() : "-";
+        StringBuilder sb = new StringBuilder();
+        sb.append("RECU DE PAIEMENT BSS\n");
+        sb.append("====================\n");
+        sb.append("Transaction: ").append(t.getId()).append('\n');
+        sb.append("Reference: ").append(ref == null ? "-" : ref).append('\n');
+        sb.append("Statut: ").append(t.getStatut()).append('\n');
+        sb.append("Mode: ").append(t.getModePaiement()).append('\n');
+        sb.append("Prestataire: ").append(t.getPrestataire()).append('\n');
+        sb.append("Montant: ").append(t.getMontant()).append(' ').append(t.getDevise()).append('\n');
+        sb.append("Souscription: ").append(souscription).append('\n');
+        sb.append("Formule: ").append(formule).append('\n');
+        sb.append("Date: ").append(t.getDateCreation()).append('\n');
+        sb.append("Mention: document informatif, non fiscal.\n");
+        return sb.toString();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<TransactionPaiement> listerAdmin() {
+        return transactionRepo.findAll(org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Direction.DESC, "dateCreation"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public String exporterCsv() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("id,reference,utilisateurId,souscriptionId,montant,devise,mode,prestataire,statut,dateCreation\n");
+        for (TransactionPaiement t : listerAdmin()) {
+            sb.append(csv(t.getId())).append(',')
+                    .append(csv(t.getReferenceExterne() != null ? t.getReferenceExterne() : t.getReferenceInterne())).append(',')
+                    .append(csv(t.getUtilisateur() == null ? null : t.getUtilisateur().getId())).append(',')
+                    .append(csv(t.getSouscription() == null ? null : t.getSouscription().getId())).append(',')
+                    .append(csv(t.getMontant())).append(',')
+                    .append(csv(t.getDevise())).append(',')
+                    .append(csv(t.getModePaiement())).append(',')
+                    .append(csv(t.getPrestataire())).append(',')
+                    .append(csv(t.getStatut())).append(',')
+                    .append(csv(t.getDateCreation())).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private String csv(Object v) {
+        if (v == null) return "";
+        String s = String.valueOf(v).replace("\"", "\"\"");
+        if (s.contains(",") || s.contains("\"") || s.contains("\n")) return "\"" + s + "\"";
+        return s;
+    }
+
+    @Override
     public TransactionPaiement confirmerSucces(Long transactionId, String referenceProvider) {
         TransactionPaiement t = transactionRepo.findById(transactionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Transaction introuvable"));

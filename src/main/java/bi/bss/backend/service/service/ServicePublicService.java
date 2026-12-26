@@ -1,6 +1,8 @@
 package bi.bss.backend.service.service;
 
 import bi.bss.backend.audit.service.AuditService;
+import bi.bss.backend.administrateur.repository.ProfilAdministrateurPublicRepository;
+import bi.bss.backend.common.exception.AccesRefuseException;
 import bi.bss.backend.common.exception.RessourceNotFoundException;
 import bi.bss.backend.enums.StatutServicePublic;
 import bi.bss.backend.geographie.entity.Localisation;
@@ -44,6 +46,7 @@ public class ServicePublicService {
     private final UtilisateurRepository utilisateurRepository;
     private final ProcedureService procedureService;
     private final AuditService auditService;
+    private final ProfilAdministrateurPublicRepository profilAdministrateurPublicRepository;
 
     public ServicePublicService(ServicePublicRepository serviceRepository,
                                 InstitutionPubliqueRepository institutionRepository,
@@ -55,7 +58,8 @@ public class ServicePublicService {
                                 ProcedureServicePublicRepository procedureRepository,
                                 UtilisateurRepository utilisateurRepository,
                                 ProcedureService procedureService,
-                                AuditService auditService) {
+                                AuditService auditService,
+                                ProfilAdministrateurPublicRepository profilAdministrateurPublicRepository) {
         this.serviceRepository = serviceRepository;
         this.institutionRepository = institutionRepository;
         this.categorieRepository = categorieRepository;
@@ -67,6 +71,7 @@ public class ServicePublicService {
         this.utilisateurRepository = utilisateurRepository;
         this.procedureService = procedureService;
         this.auditService = auditService;
+        this.profilAdministrateurPublicRepository = profilAdministrateurPublicRepository;
     }
 
     @Transactional(readOnly = true)
@@ -86,11 +91,21 @@ public class ServicePublicService {
     }
 
     @Transactional(readOnly = true)
-    public List<ServicePublicDtos.ServiceReponse> listerTous() {
+    public List<ServicePublicDtos.ServiceReponse> listerTous(Long institutionId, Long categorieId, String recherche) {
+        Long institutionFiltre = institutionPourAgent(institutionId);
+        String terme = recherche == null ? null : recherche.trim().toLowerCase(Locale.ROOT);
         return serviceRepository.findAll().stream()
                 .filter(service -> !Boolean.TRUE.equals(service.getEstSupprime()))
+                .filter(service -> institutionFiltre == null || service.getInstitution().getId().equals(institutionFiltre))
+                .filter(service -> categorieId == null || (service.getCategorie() != null && service.getCategorie().getId().equals(categorieId)))
+                .filter(service -> terme == null || terme.isBlank() || contient(service.getNom(), terme) || contient(service.getDescription(), terme))
                 .map(this::mapper)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServicePublicDtos.ServiceReponse> listerTous() {
+        return listerTous(null, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -104,16 +119,17 @@ public class ServicePublicService {
 
     @Transactional(readOnly = true)
     public ServicePublicDtos.ServiceDetailReponse detailAdmin(Long id) {
-        return construireDetail(charger(id), false);
+        return construireDetail(chargerPourGestion(id), false);
     }
 
     @Transactional(readOnly = true)
     public ServicePublicDtos.ServiceReponse consulter(Long id) {
-        return mapper(charger(id));
+        return mapper(chargerPourGestion(id));
     }
 
     @Transactional
     public ServicePublicDtos.ServiceReponse creer(ServicePublicDtos.ServiceRequete requete) {
+        institutionPourAgent(requete.institutionId());
         ServicePublic service = new ServicePublic();
         appliquer(service, requete);
         service.setCreePar(SecuriteUtils.utilisateurId());
@@ -126,7 +142,8 @@ public class ServicePublicService {
 
     @Transactional
     public ServicePublicDtos.ServiceReponse modifier(Long id, ServicePublicDtos.ServiceRequete requete) {
-        ServicePublic service = charger(id);
+        ServicePublic service = chargerPourGestion(id);
+        institutionPourAgent(requete.institutionId());
         appliquer(service, requete);
         service.setModifiePar(SecuriteUtils.utilisateurId());
         service = serviceRepository.save(service);
@@ -136,7 +153,7 @@ public class ServicePublicService {
 
     @Transactional
     public ServicePublicDtos.ServiceReponse changerStatut(Long id, StatutServicePublic statut) {
-        ServicePublic service = charger(id);
+        ServicePublic service = chargerPourGestion(id);
         service.setStatut(statut);
         if (statut == StatutServicePublic.PUBLIE && service.getDatePublication() == null) {
             service.setDatePublication(Instant.now());
@@ -149,7 +166,7 @@ public class ServicePublicService {
 
     @Transactional
     public void supprimer(Long id) {
-        ServicePublic service = charger(id);
+        ServicePublic service = chargerPourGestion(id);
         service.setEstSupprime(true);
         service.setDateSuppression(Instant.now());
         service.setSupprimePar(SecuriteUtils.utilisateurId());
@@ -174,7 +191,7 @@ public class ServicePublicService {
 
     @Transactional(readOnly = true)
     public List<ServicePublicDtos.HoraireReponse> listerHoraires(Long serviceId) {
-        charger(serviceId);
+        chargerPourGestion(serviceId);
         return horaireRepository.findByServiceId(serviceId).stream().map(this::mapperHoraire).toList();
     }
 
@@ -182,7 +199,7 @@ public class ServicePublicService {
     public ServicePublicDtos.HoraireReponse ajouterHoraire(Long serviceId,
                                                           ServicePublicDtos.HoraireRequete requete) {
         HoraireServicePublic horaire = new HoraireServicePublic();
-        horaire.setService(charger(serviceId));
+        horaire.setService(chargerPourGestion(serviceId));
         appliquerHoraire(horaire, requete);
         return mapperHoraire(horaireRepository.save(horaire));
     }
@@ -192,19 +209,22 @@ public class ServicePublicService {
                                                            ServicePublicDtos.HoraireRequete requete) {
         HoraireServicePublic horaire = horaireRepository.findById(horaireId)
                 .orElseThrow(() -> new RessourceNotFoundException("Horaire", horaireId));
+        verifierInstitution(horaire.getService());
         appliquerHoraire(horaire, requete);
         return mapperHoraire(horaireRepository.save(horaire));
     }
 
     @Transactional
     public void supprimerHoraire(Long horaireId) {
-        horaireRepository.delete(horaireRepository.findById(horaireId)
-                .orElseThrow(() -> new RessourceNotFoundException("Horaire", horaireId)));
+        HoraireServicePublic horaire = horaireRepository.findById(horaireId)
+                .orElseThrow(() -> new RessourceNotFoundException("Horaire", horaireId));
+        verifierInstitution(horaire.getService());
+        horaireRepository.delete(horaire);
     }
 
     @Transactional(readOnly = true)
     public List<ServicePublicDtos.ContactReponse> listerContacts(Long serviceId) {
-        charger(serviceId);
+        chargerPourGestion(serviceId);
         return contactRepository.findByServiceId(serviceId).stream().map(this::mapperContact).toList();
     }
 
@@ -212,7 +232,7 @@ public class ServicePublicService {
     public ServicePublicDtos.ContactReponse ajouterContact(Long serviceId,
                                                           ServicePublicDtos.ContactRequete requete) {
         ContactServicePublic contact = new ContactServicePublic();
-        contact.setService(charger(serviceId));
+        contact.setService(chargerPourGestion(serviceId));
         contact.setTypeContact(requete.typeContact());
         contact.setValeur(requete.valeur());
         return mapperContact(contactRepository.save(contact));
@@ -223,6 +243,7 @@ public class ServicePublicService {
                                                            ServicePublicDtos.ContactRequete requete) {
         ContactServicePublic contact = contactRepository.findById(contactId)
                 .orElseThrow(() -> new RessourceNotFoundException("Contact", contactId));
+        verifierInstitution(contact.getService());
         contact.setTypeContact(requete.typeContact());
         contact.setValeur(requete.valeur());
         return mapperContact(contactRepository.save(contact));
@@ -230,13 +251,43 @@ public class ServicePublicService {
 
     @Transactional
     public void supprimerContact(Long contactId) {
-        contactRepository.delete(contactRepository.findById(contactId)
-                .orElseThrow(() -> new RessourceNotFoundException("Contact", contactId)));
+        ContactServicePublic contact = contactRepository.findById(contactId)
+                .orElseThrow(() -> new RessourceNotFoundException("Contact", contactId));
+        verifierInstitution(contact.getService());
+        contactRepository.delete(contact);
     }
 
     public ServicePublic charger(Long id) {
         return serviceRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Service public", id));
+    }
+
+    private ServicePublic chargerPourGestion(Long id) {
+        ServicePublic service = charger(id);
+        verifierInstitution(service);
+        return service;
+    }
+
+    private void verifierInstitution(ServicePublic service) {
+        Long institutionId = institutionPourAgent(null);
+        if (institutionId != null && (service.getInstitution() == null
+                || !institutionId.equals(service.getInstitution().getId()))) {
+            throw new AccesRefuseException("Ce service n'appartient pas à votre institution");
+        }
+    }
+
+    private Long institutionPourAgent(Long institutionDemandee) {
+        if (!SecuriteUtils.aRole("PUBLIC_AGENT") || SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+            return institutionDemandee;
+        }
+        Long institutionCourante = profilAdministrateurPublicRepository
+                .findByUtilisateurId(SecuriteUtils.utilisateurId())
+                .map(profil -> profil.getInstitution().getId())
+                .orElseThrow(() -> new AccesRefuseException("Aucune institution n'est associée à ce compte"));
+        if (institutionDemandee != null && !institutionCourante.equals(institutionDemandee)) {
+            throw new AccesRefuseException("Vous ne pouvez gérer que les services de votre institution");
+        }
+        return institutionCourante;
     }
 
     private ServicePublicDtos.ServiceDetailReponse construireDetail(ServicePublic service, boolean publiesSeulement) {
@@ -331,3 +382,4 @@ public class ServicePublicService {
                 contact.getTypeContact(), contact.getValeur());
     }
 }
+
