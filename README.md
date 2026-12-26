@@ -63,16 +63,20 @@ publics, au Super Admin et aux applications frontend.
 ### Entreprises
 
 - Création et mise à jour du profil entreprise.
+- Inscription avec secteur d'activité, adresse, province/commune, logo et
+  documents justificatifs.
 - Profil public.
 - Logo et documents justificatifs.
 - Coordonnées professionnelles.
 - Secteurs d'activité.
+- Informations complémentaires.
 - Activités.
 - Spécialités.
 - Zones d'intervention.
 - Statut de vérification.
 - Soumission à la vérification.
 - Workflow de vérification, historique et décision administrative.
+- Tableau de bord entreprise, recommandations et demandes clients.
 
 ### Administrations publiques
 
@@ -187,6 +191,9 @@ publics, au Super Admin et aux applications frontend.
 - Historique.
 - Statut.
 - Période de validité.
+- Alertes d'expiration des abonnements actifs.
+- Administration des souscriptions (liste filtrable par statut et changement de
+  statut avec calcul des dates de début et de fin).
 
 ### Paiements
 
@@ -200,6 +207,8 @@ publics, au Super Admin et aux applications frontend.
 - Historique des remboursements.
 - Paiement Stripe test.
 - Protection des références internes.
+- Reçu textuel d'une transaction pour son propriétaire.
+- Liste administrative et export CSV des transactions (Super Admin).
 
 Les fonctions simulées sont explicitement séparées des fonctions de paiement
 réel. Aucun paiement ne doit être déclaré réussi sans confirmation du
@@ -211,10 +220,11 @@ prestataire configuré.
 - Modification.
 - Suppression.
 - Publication.
-- Candidatures.
-- Suivi des candidatures.
+- Candidatures et cycle de statuts.
+- Rappels d'échéances sur les opportunités.
 - Appels d'offres.
 - Soumission des offres.
+- Documents des appels d'offres, modification et archivage.
 - Gestion des statuts.
 
 ### Messagerie
@@ -385,10 +395,27 @@ Familles d'endpoints principales :
 | Messagerie | `/api/messagerie/**` |
 | Chatbot | `/api/chatbot/**`, `/api/chatbot/connaissances/**` |
 | Statistiques | `/api/statistiques/**` |
+| Tableau de bord entreprise | `/api/entreprises/me/**` |
+| Demandes clients | `/api/demandes-clients/**` |
 | Santé | `/actuator/health`, `/actuator/info`, `/actuator/prometheus` |
 
-La liste détaillée des 251 endpoints et les contrats du backend sont également
-consultables dans [INVENTAIRE_API_BSS.md](INVENTAIRE_API_BSS.md).
+Les endpoints ajoutés récemment incluent notamment :
+
+```http
+GET    /api/abonnements/alertes-expiration?dansLesJours=30
+GET    /api/abonnements/admin/souscriptions?statut=ACTIVE
+PATCH  /api/abonnements/admin/souscriptions/{id}/statut
+GET    /api/paiements/{transactionId}/recu
+GET    /api/paiements/admin
+GET    /api/paiements/admin/export
+GET    /api/statistiques/tableau-de-bord/institution
+GET    /api/entreprises/me/tableau-de-bord
+GET    /api/entreprises/me/recommandations
+GET    /api/opportunites/rappels
+```
+
+La liste détaillée des endpoints et les contrats du backend sont également
+consultables dans [INVENTAIRE_API_BSS.md](INVENTAIRE_API_BSS.md) et via OpenAPI.
 
 ## CMS et page d'accueil
 
@@ -473,6 +500,7 @@ Migrations disponibles :
 | V35 | Modes Stripe test |
 | V36 | Suppression du rôle responsable institutionnel |
 | V37 | Initialisation de la page CMS `ACCUEIL` |
+| V38 | Compléments API frontend (champs PUBLIC_ADMIN/BUSINESS, documents appels d'offres et entreprises, rappels d'opportunités) |
 
 Les versions V25 à V28 ne sont pas présentes dans l'arborescence actuelle.
 Une nouvelle migration doit toujours utiliser le prochain numéro disponible
@@ -756,6 +784,23 @@ avec l'identifiant provenant du principal JWT.
 - Stripe test.
 - Remboursements.
 - Références internes pour l'idempotence.
+- Reçu texte et export CSV des paiements.
+- Administration des statuts de souscription.
+
+### Compléments API frontend (V38)
+
+- Inscription agent public : ministère, catégorie d'institution, adresse,
+  province/commune et justificatifs.
+- Inscription entreprise : secteur, adresse, province/commune, logo,
+  informations complémentaires et justificatifs.
+- Suivi des demandes personnelles des agents publics avec documents,
+  vérifications et décisions.
+- Édition des services publics et filtre par institution.
+- Appels d'offres : `institutionId`, `estOfficielPublic`, modification,
+  archivage et documents.
+- Historique des échanges d'assistance, notifications et préférences.
+- Tableau de bord limité à l'institution de l'agent public.
+- Candidatures, favoris, rappels d'échéances et tableau de bord entreprise.
 
 ### Modules complémentaires
 
