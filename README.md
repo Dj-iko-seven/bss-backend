@@ -501,6 +501,7 @@ Migrations disponibles :
 | V36 | Suppression du rôle responsable institutionnel |
 | V37 | Initialisation de la page CMS `ACCUEIL` |
 | V38 | Compléments API frontend (champs PUBLIC_ADMIN/BUSINESS, documents appels d'offres et entreprises, rappels d'opportunités) |
+| V39 | Table `demandes_clients_entreprise` |
 
 Les versions V25 à V28 ne sont pas présentes dans l'arborescence actuelle.
 Une nouvelle migration doit toujours utiliser le prochain numéro disponible
@@ -801,6 +802,8 @@ avec l'identifiant provenant du principal JWT.
 - Historique des échanges d'assistance, notifications et préférences.
 - Tableau de bord limité à l'institution de l'agent public.
 - Candidatures, favoris, rappels d'échéances et tableau de bord entreprise.
+- Migration V39 : table `demandes_clients_entreprise` pour les demandes clients
+  envoyées aux entreprises.
 
 ### Modules complémentaires
 
