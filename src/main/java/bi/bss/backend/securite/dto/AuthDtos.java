@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -30,6 +31,7 @@ public final class AuthDtos {
             Long communeId,
             Long zoneId,
             Long collineId,
+            @Pattern(regexp = "BI", message = "Seul le Burundi (BI) est autorise") String countryCode,
             String codeLangue
     ) {
     }
@@ -52,6 +54,7 @@ public final class AuthDtos {
             @Size(max = 255) String adresse,
             Long provinceId,
             Long communeId,
+            @Pattern(regexp = "BI", message = "Seul le Burundi (BI) est autorise") String countryCode,
             Long documentLogoId,
             String informationsComplementaires,
             java.util.List<DocumentInscriptionRequete> documentsJustificatifs,
@@ -71,6 +74,7 @@ public final class AuthDtos {
             String adresseInstitution,
             Long provinceId,
             Long communeId,
+            @Pattern(regexp = "BI", message = "Seul le Burundi (BI) est autorise") String countryCode,
             @NotBlank @Size(max = 150) String fonction,
             @Size(max = 150) String serviceDepartement,
             @Size(max = 30) String telephoneProfessionnel,

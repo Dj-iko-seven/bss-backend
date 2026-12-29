@@ -13,6 +13,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import java.time.Instant;
@@ -74,6 +75,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ErreurResponse> gererArgumentInvalide(IllegalArgumentException ex, HttpServletRequest requete) {
         return construire(HttpStatus.BAD_REQUEST, ex.getMessage(), requete, null);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErreurResponse> gererTypeInvalide(MethodArgumentTypeMismatchException ex,
+                                                            HttpServletRequest requete) {
+        return construire(HttpStatus.BAD_REQUEST, "Parametre invalide: " + ex.getName(), requete, null);
     }
 
     @ExceptionHandler({AsyncRequestTimeoutException.class})

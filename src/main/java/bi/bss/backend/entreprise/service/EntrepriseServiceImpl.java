@@ -23,12 +23,9 @@ import bi.bss.backend.entreprise.repository.DocumentEntrepriseRepository;
 import bi.bss.backend.document.entity.Document;
 import bi.bss.backend.document.repository.DocumentRepository;
 import bi.bss.backend.enums.StatutVerificationEntreprise;
-import bi.bss.backend.geographie.entity.Commune;
 import bi.bss.backend.geographie.entity.Localisation;
-import bi.bss.backend.geographie.entity.Province;
-import bi.bss.backend.geographie.repository.CommuneRepository;
 import bi.bss.backend.geographie.repository.LocalisationRepository;
-import bi.bss.backend.geographie.repository.ProvinceRepository;
+import bi.bss.backend.geographie.service.GeographieValidationService;
 import bi.bss.backend.profil.entity.ProfilEntreprise;
 import bi.bss.backend.profil.repository.ProfilEntrepriseRepository;
 import bi.bss.backend.securite.entity.Utilisateur;
@@ -52,8 +49,7 @@ public class EntrepriseServiceImpl implements EntrepriseService {
     private final SecteurActiviteRepository secteurActiviteRepository;
     private final ActiviteEntrepriseRepository activiteEntrepriseRepository;
     private final SpecialiteEntrepriseRepository specialiteEntrepriseRepository;
-    private final ProvinceRepository provinceRepository;
-    private final CommuneRepository communeRepository;
+    private final GeographieValidationService validationService;
     private final ZoneInterventionEntrepriseRepository zoneInterventionEntrepriseRepository;
     private final DocumentEntrepriseRepository documentEntrepriseRepository;
     private final DocumentRepository documentRepository;
@@ -100,10 +96,10 @@ public class EntrepriseServiceImpl implements EntrepriseService {
         } else {
             p.setLocalisation(null);
         }
-        p.setProvince(req.provinceId() == null ? null : provinceRepository.findById(req.provinceId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Province introuvable")));
-        p.setCommune(req.communeId() == null ? null : communeRepository.findById(req.communeId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Commune introuvable")));
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                req.provinceId(), req.communeId(), null, null);
+        p.setProvince(chaine.province());
+        p.setCommune(chaine.commune());
         p.setInformationsComplementaires(req.informationsComplementaires());
 
         ProfilEntreprise saved = profilEntrepriseRepository.save(p);
@@ -216,20 +212,10 @@ public class EntrepriseServiceImpl implements EntrepriseService {
     }
 
     private void appliquerZone(ZoneInterventionEntreprise z, AjouterZoneInterventionRequest req) {
-        if (req.provinceId() != null) {
-            Province pr = provinceRepository.findById(req.provinceId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Province introuvable"));
-            z.setProvince(pr);
-        } else {
-            z.setProvince(null);
-        }
-        if (req.communeId() != null) {
-            Commune c = communeRepository.findById(req.communeId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Commune introuvable"));
-            z.setCommune(c);
-        } else {
-            z.setCommune(null);
-        }
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                req.provinceId(), req.communeId(), null, null);
+        z.setProvince(chaine.province());
+        z.setCommune(chaine.commune());
         z.setLibelleZone(req.libelleZone() == null ? null : req.libelleZone().trim());
     }
 
