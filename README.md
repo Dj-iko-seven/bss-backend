@@ -18,6 +18,7 @@ publics, au Super Admin et aux applications frontend.
 ## Sommaire
 
 - [Fonctionnalités](#fonctionnalités)
+- [Référentiel géographique du Burundi](#référentiel-géographique-du-burundi)
 - [Architecture du projet](#architecture-du-projet)
 - [Technologies](#technologies)
 - [Sécurité](#sécurité)
@@ -152,6 +153,13 @@ publics, au Super Admin et aux applications frontend.
 
 ### Géographie et géolocalisation
 
+- Référentiel administratif du **Burundi uniquement** (`pays = "BI"`, ISO `BDI`) :
+  5 provinces, 42 communes, 451 zones et 3044 collines/quartiers.
+- Cascade stricte `Province → Commune → Zone → Colline`, validée à la lecture et
+  à l'écriture (inscription citoyen, entreprise, agent public et mise à jour des
+  profils/localisations).
+- Champ `countryCode` (`"BI"`) exposé dans les réponses et optionnellement
+  accepté dans les requêtes.
 - Provinces.
 - Communes.
 - Zones.
@@ -275,6 +283,42 @@ prestataire configuré.
 - Opportunités.
 - Paiements et activités disponibles selon les données persistées.
 
+## Référentiel géographique du Burundi
+
+La migration [V40](src/main/resources/db/migration/V40__referentiel_geographique_burundi.sql)
+installe le référentiel officiel en vigueur depuis la loi organique n°1/05 du
+16 mars 2023, **uniquement pour le Burundi** (`pays = 'BI'`, contraintes
+`CHECK`, index et insertion idempotente `ON CONFLICT DO NOTHING`) :
+
+| Niveau | Effectif | Exemple de code |
+|---|---:|---|
+| Provinces | 5 | `BH`, `BJ`, `BR`, `BT`, `GT` |
+| Communes | 42 | `BH-C01` |
+| Zones | 451 | `BH-C01-Z01` |
+| Collines / quartiers | 3044 | `BH-C01-Z01-H01` |
+
+Les lectures sont publiques (aucun JWT requis) et les écritures restent réservées
+aux rôles administratifs. Tout identifiant parent inconnu renvoie `404` et toute
+incohérence de cascade ou de pays renvoie `400`.
+
+Endpoints publics `GET` :
+
+```http
+GET /api/geo/provinces
+GET /api/geo/provinces/{provinceId}/communes
+GET /api/geo/communes?provinceId={id}
+GET /api/geo/communes/{communeId}/zones
+GET /api/geo/zones?communeId={id}
+GET /api/geo/zones/{zoneId}/collines
+GET /api/geo/collines?zoneId={id}
+GET /api/geo/search?q={terme}&level=PROVINCE|COMMUNE|ZONE|COLLINE
+GET /api/geo/localisations?communeId={id}
+```
+
+Les anciens endpoints `/api/public/geographie/**` restent compatibles et
+appliquent désormais le même périmètre Burundi. Les écritures administratives
+`/api/geographie/**` imposent `pays = "BI"`.
+
 ## Architecture du projet
 
 Chaque domaine utilise autant que possible une architecture cohérente :
@@ -371,7 +415,7 @@ Familles d'endpoints principales :
 | Citoyens | `/api/citoyens/**` |
 | Entreprises | `/api/entreprises/**` |
 | Vérifications entreprises | `/api/verifications-entreprises/**` |
-| Géographie | `/api/geographie/**`, `/api/public/geographie/**` |
+| Géographie | `/api/geo/**`, `/api/geographie/**`, `/api/public/geographie/**` |
 | Géolocalisation | `/api/geolocalisation/**` |
 | Institutions | `/api/institutions/**` |
 | Services publics | `/api/services/**`, `/api/public/services/**` |
@@ -412,6 +456,9 @@ GET    /api/statistiques/tableau-de-bord/institution
 GET    /api/entreprises/me/tableau-de-bord
 GET    /api/entreprises/me/recommandations
 GET    /api/opportunites/rappels
+GET    /api/geo/provinces
+GET    /api/geo/provinces/{provinceId}/communes
+GET    /api/geo/search?q={terme}&level=COLLINE
 ```
 
 La liste détaillée des endpoints et les contrats du backend sont également
@@ -502,6 +549,7 @@ Migrations disponibles :
 | V37 | Initialisation de la page CMS `ACCUEIL` |
 | V38 | Compléments API frontend (champs PUBLIC_ADMIN/BUSINESS, documents appels d'offres et entreprises, rappels d'opportunités) |
 | V39 | Table `demandes_clients_entreprise` |
+| V40 | Référentiel géographique du Burundi (`pays = 'BI'`, 5/42/451/3044) |
 
 Les versions V25 à V28 ne sont pas présentes dans l'arborescence actuelle.
 Une nouvelle migration doit toujours utiliser le prochain numéro disponible
@@ -645,14 +693,17 @@ Les tests d'intégration démarrent le serveur sur un port aléatoire.
 Classes principales :
 
 - `BssBackendApplicationTests` : chargement du contexte.
+- `GeographieBurundiIntegrationTests` : périmètre Burundi, cascade stricte,
+  recherche, validation à l'inscription et au profil, contenu de la migration V40.
 - `ModulesIntegrationTests` : authentification, géographie, profils, services,
   documents, CMS, audit, langues et modules intégrés.
+- `OpenApiExportTest` : vérification et export optionnel de `bss-openapi.json`.
 - `SimulationRefundProviderTest` : remboursement simulé.
 - `StripeTestClientAmountTest` : calcul des montants Stripe.
 
 Résultat connu :
 
-- 11 tests réussis.
+- 17 tests réussis.
 - 0 échec.
 - 0 erreur.
 
@@ -673,6 +724,13 @@ La documentation doit être utilisée pour vérifier les méthodes, paramètres,
 codes HTTP, schémas et rôles autorisés.
 
 L'authentification interactive utilise le schéma HTTP Bearer JWT.
+
+Le contrat complet généré est versionné à la racine dans
+[`bss-openapi.json`](bss-openapi.json). Pour le régénérer depuis le profil `test` :
+
+```powershell
+.\mvnw.cmd test -Dtest=OpenApiExportTest -DgenerateOpenApi=true
+```
 
 ## Paiements et remboursements
 
@@ -718,6 +776,7 @@ GET /actuator/health
 GET /api/public/cms/pages
 GET /api/public/cms/pages/ACCUEIL
 GET /api/geolocalisation/provinces
+GET /api/geo/provinces
 GET /swagger-ui.html
 ```
 
@@ -804,6 +863,17 @@ avec l'identifiant provenant du principal JWT.
 - Candidatures, favoris, rappels d'échéances et tableau de bord entreprise.
 - Migration V39 : table `demandes_clients_entreprise` pour les demandes clients
   envoyées aux entreprises.
+
+### Référentiel géographique du Burundi (V40)
+
+- Migration V40 : `pays = 'BI'`, contraintes `CHECK`, index et seed idempotent.
+- 5 provinces, 42 communes, 451 zones et 3044 collines/quartiers.
+- Endpoints publics `/api/geo/**` et compatibilité `/api/public/geographie/**`.
+- Validation hiérarchique `GeographieValidationService` (404 parent absent,
+  400 cascade incohérente ou pays autre que `BI`).
+- `countryCode` ajouté aux DTO de géographie, d'inscription et de profil citoyen.
+- Export du contrat complet dans `bss-openapi.json`.
+- Tests d'intégration `GeographieBurundiIntegrationTests` et `OpenApiExportTest`.
 
 ### Modules complémentaires
 

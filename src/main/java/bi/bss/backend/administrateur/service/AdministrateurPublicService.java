@@ -20,8 +20,7 @@ import bi.bss.backend.document.repository.DocumentRepository;
 import bi.bss.backend.enums.CodeRole;
 import bi.bss.backend.enums.DecisionDemandeAdminPublic;
 import bi.bss.backend.enums.StatutDemandeAdminPublic;
-import bi.bss.backend.geographie.repository.CommuneRepository;
-import bi.bss.backend.geographie.repository.ProvinceRepository;
+import bi.bss.backend.geographie.service.GeographieValidationService;
 import bi.bss.backend.institution.entity.InstitutionPublique;
 import bi.bss.backend.institution.repository.InstitutionPubliqueRepository;
 import bi.bss.backend.notification.service.NotificationService;
@@ -43,8 +42,7 @@ public class AdministrateurPublicService {
     private final DocumentDemandeAdministrateurPublicRepository documentDemandeRepository;
     private final ProfilAdministrateurPublicRepository profilRepository;
     private final InstitutionPubliqueRepository institutionRepository;
-    private final ProvinceRepository provinceRepository;
-    private final CommuneRepository communeRepository;
+    private final GeographieValidationService validationService;
     private final DocumentRepository documentRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final AuthService authService;
@@ -57,8 +55,7 @@ public class AdministrateurPublicService {
                                        DocumentDemandeAdministrateurPublicRepository documentDemandeRepository,
                                        ProfilAdministrateurPublicRepository profilRepository,
                                        InstitutionPubliqueRepository institutionRepository,
-                                       ProvinceRepository provinceRepository,
-                                       CommuneRepository communeRepository,
+                                       GeographieValidationService validationService,
                                        DocumentRepository documentRepository,
                                        UtilisateurRepository utilisateurRepository,
                                        AuthService authService,
@@ -70,8 +67,7 @@ public class AdministrateurPublicService {
         this.documentDemandeRepository = documentDemandeRepository;
         this.profilRepository = profilRepository;
         this.institutionRepository = institutionRepository;
-        this.provinceRepository = provinceRepository;
-        this.communeRepository = communeRepository;
+        this.validationService = validationService;
         this.documentRepository = documentRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.authService = authService;
@@ -99,10 +95,10 @@ public class AdministrateurPublicService {
         demande.setMinistereRattachement(requete.ministereRattachement());
         demande.setCategorieInstitution(requete.categorieInstitution());
         demande.setAdresseInstitution(requete.adresseInstitution());
-        demande.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
-                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
-        demande.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
-                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), null, null);
+        demande.setProvince(chaine.province());
+        demande.setCommune(chaine.commune());
         demande.setFonction(requete.fonction());
         demande.setServiceDepartement(requete.serviceDepartement());
         demande.setTelephoneProfessionnel(requete.telephoneProfessionnel());
