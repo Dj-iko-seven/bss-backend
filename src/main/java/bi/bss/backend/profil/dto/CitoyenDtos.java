@@ -6,6 +6,7 @@ import bi.bss.backend.enums.ResultatVerification;
 import bi.bss.backend.enums.StatutVerificationEntreprise;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -29,7 +30,8 @@ public final class CitoyenDtos {
             Long collineId,
             Long documentPhotoProfilId,
             Instant dateCreation,
-            Instant dateModification
+            Instant dateModification,
+            String countryCode
     ) {
     }
 
@@ -42,6 +44,7 @@ public final class CitoyenDtos {
             Long communeId,
             Long zoneId,
             Long collineId,
+            @Pattern(regexp = "BI", message = "Seul le Burundi (BI) est autorise") String countryCode,
             Long documentPhotoProfilId
     ) {
     }
@@ -50,7 +53,8 @@ public final class CitoyenDtos {
             Long provinceId,
             Long communeId,
             Long zoneId,
-            Long collineId
+            Long collineId,
+            @Pattern(regexp = "BI", message = "Seul le Burundi (BI) est autorise") String countryCode
     ) {
     }
 

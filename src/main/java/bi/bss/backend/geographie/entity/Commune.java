@@ -38,6 +38,9 @@ public class Commune {
     @Column(name = "nom", nullable = false, length = 100)
     private String nom;
 
+    @Column(name = "pays", nullable = false, length = 2)
+    private String pays = "BI";
+
     @CreationTimestamp
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation;

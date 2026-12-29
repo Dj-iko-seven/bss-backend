@@ -6,14 +6,8 @@ import bi.bss.backend.common.exception.ConflitException;
 import bi.bss.backend.common.exception.RessourceNotFoundException;
 import bi.bss.backend.document.entity.Document;
 import bi.bss.backend.document.repository.DocumentRepository;
-import bi.bss.backend.geographie.entity.Colline;
-import bi.bss.backend.geographie.entity.Commune;
-import bi.bss.backend.geographie.entity.Province;
-import bi.bss.backend.geographie.entity.Zone;
-import bi.bss.backend.geographie.repository.CollineRepository;
-import bi.bss.backend.geographie.repository.CommuneRepository;
-import bi.bss.backend.geographie.repository.ProvinceRepository;
-import bi.bss.backend.geographie.repository.ZoneRepository;
+import bi.bss.backend.geographie.dto.GeographieDtos;
+import bi.bss.backend.geographie.service.GeographieValidationService;
 import bi.bss.backend.profil.dto.CitoyenDtos;
 import bi.bss.backend.profil.entity.CompetenceUtilisateur;
 import bi.bss.backend.profil.entity.ProfilCitoyen;
@@ -36,10 +30,7 @@ public class CitoyenService {
 
     private final ProfilCitoyenRepository profilCitoyenRepository;
     private final UtilisateurRepository utilisateurRepository;
-    private final ProvinceRepository provinceRepository;
-    private final CommuneRepository communeRepository;
-    private final ZoneRepository zoneRepository;
-    private final CollineRepository collineRepository;
+    private final GeographieValidationService validationService;
     private final DocumentRepository documentRepository;
     private final CompetenceUtilisateurRepository competenceRepository;
     private final SpecialiteCitoyenRepository specialiteCitoyenRepository;
@@ -48,10 +39,7 @@ public class CitoyenService {
 
     public CitoyenService(ProfilCitoyenRepository profilCitoyenRepository,
                           UtilisateurRepository utilisateurRepository,
-                          ProvinceRepository provinceRepository,
-                          CommuneRepository communeRepository,
-                          ZoneRepository zoneRepository,
-                          CollineRepository collineRepository,
+                          GeographieValidationService validationService,
                           DocumentRepository documentRepository,
                           CompetenceUtilisateurRepository competenceRepository,
                           SpecialiteCitoyenRepository specialiteCitoyenRepository,
@@ -59,10 +47,7 @@ public class CitoyenService {
                           AuditService auditService) {
         this.profilCitoyenRepository = profilCitoyenRepository;
         this.utilisateurRepository = utilisateurRepository;
-        this.provinceRepository = provinceRepository;
-        this.communeRepository = communeRepository;
-        this.zoneRepository = zoneRepository;
-        this.collineRepository = collineRepository;
+        this.validationService = validationService;
         this.documentRepository = documentRepository;
         this.competenceRepository = competenceRepository;
         this.specialiteCitoyenRepository = specialiteCitoyenRepository;
@@ -77,15 +62,18 @@ public class CitoyenService {
 
     @Transactional
     public CitoyenDtos.ProfilCitoyenReponse mettreAJourProfil(CitoyenDtos.ProfilCitoyenRequete requete) {
+        validationService.verifierPaysFacultatif(requete.countryCode());
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), requete.zoneId(), requete.collineId());
         ProfilCitoyen profil = chargerProfilCourant();
         profil.setPrenom(requete.prenom());
         profil.setNom(requete.nom());
         profil.setTelephone(requete.telephone());
         profil.setDateNaissance(requete.dateNaissance());
-        profil.setProvince(chargerProvince(requete.provinceId()));
-        profil.setCommune(chargerCommune(requete.communeId()));
-        profil.setZone(chargerZone(requete.zoneId()));
-        profil.setColline(chargerColline(requete.collineId()));
+        profil.setProvince(chaine.province());
+        profil.setCommune(chaine.commune());
+        profil.setZone(chaine.zone());
+        profil.setColline(chaine.colline());
         profil.setDocumentPhotoProfil(chargerDocument(requete.documentPhotoProfilId()));
         profil = profilCitoyenRepository.save(profil);
         auditService.auditer(profil.getUtilisateur(), "MISE_A_JOUR_PROFIL_CITOYEN", "profil_citoyen", profil.getId());
@@ -95,11 +83,14 @@ public class CitoyenService {
     @Transactional
     public CitoyenDtos.ProfilCitoyenReponse mettreAJourLocalisation(
             CitoyenDtos.LocalisationCitoyenRequete requete) {
+        validationService.verifierPaysFacultatif(requete.countryCode());
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), requete.zoneId(), requete.collineId());
         ProfilCitoyen profil = chargerProfilCourant();
-        profil.setProvince(chargerProvince(requete.provinceId()));
-        profil.setCommune(chargerCommune(requete.communeId()));
-        profil.setZone(chargerZone(requete.zoneId()));
-        profil.setColline(chargerColline(requete.collineId()));
+        profil.setProvince(chaine.province());
+        profil.setCommune(chaine.commune());
+        profil.setZone(chaine.zone());
+        profil.setColline(chaine.colline());
         profil = profilCitoyenRepository.save(profil);
         return mapper(profil);
     }
@@ -223,26 +214,6 @@ public class CitoyenService {
                 .orElseThrow(() -> new RessourceNotFoundException("Utilisateur", SecuriteUtils.utilisateurId()));
     }
 
-    private Province chargerProvince(Long id) {
-        return id == null ? null : provinceRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Province", id));
-    }
-
-    private Commune chargerCommune(Long id) {
-        return id == null ? null : communeRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Commune", id));
-    }
-
-    private Zone chargerZone(Long id) {
-        return id == null ? null : zoneRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Zone", id));
-    }
-
-    private Colline chargerColline(Long id) {
-        return id == null ? null : collineRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Colline", id));
-    }
-
     private Document chargerDocument(Long id) {
         return id == null ? null : documentRepository.findById(id)
                 .orElseThrow(() -> new RessourceNotFoundException("Document", id));
@@ -263,7 +234,8 @@ public class CitoyenService {
                 profil.getColline() == null ? null : profil.getColline().getId(),
                 profil.getDocumentPhotoProfil() == null ? null : profil.getDocumentPhotoProfil().getId(),
                 profil.getDateCreation(),
-                profil.getDateModification()
+                profil.getDateModification(),
+                GeographieDtos.PAYS_BURUNDI
         );
     }
 }

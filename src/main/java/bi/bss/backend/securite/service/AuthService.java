@@ -18,14 +18,7 @@ import bi.bss.backend.enums.ResultatOperation;
 import bi.bss.backend.enums.StatutCompte;
 import bi.bss.backend.enums.StatutDemandeAdminPublic;
 import bi.bss.backend.enums.TypeInscription;
-import bi.bss.backend.geographie.entity.Colline;
-import bi.bss.backend.geographie.entity.Commune;
-import bi.bss.backend.geographie.entity.Province;
-import bi.bss.backend.geographie.entity.Zone;
-import bi.bss.backend.geographie.repository.CollineRepository;
-import bi.bss.backend.geographie.repository.CommuneRepository;
-import bi.bss.backend.geographie.repository.ProvinceRepository;
-import bi.bss.backend.geographie.repository.ZoneRepository;
+import bi.bss.backend.geographie.service.GeographieValidationService;
 import bi.bss.backend.institution.entity.InstitutionPublique;
 import bi.bss.backend.institution.repository.InstitutionPubliqueRepository;
 import bi.bss.backend.langue.entity.Langue;
@@ -86,10 +79,7 @@ public class AuthService {
     private final DemandeAdministrateurPublicRepository demandeAdministrateurRepository;
     private final DocumentDemandeAdministrateurPublicRepository documentDemandeAdministrateurPublicRepository;
     private final InstitutionPubliqueRepository institutionRepository;
-    private final ProvinceRepository provinceRepository;
-    private final CommuneRepository communeRepository;
-    private final ZoneRepository zoneRepository;
-    private final CollineRepository collineRepository;
+    private final GeographieValidationService validationService;
     private final LangueRepository langueRepository;
     private final PreferenceLangueUtilisateurRepository preferenceLangueRepository;
     private final VerificationAdresseEmailRepository verificationEmailRepository;
@@ -113,10 +103,7 @@ public class AuthService {
                        DemandeAdministrateurPublicRepository demandeAdministrateurRepository,
                        DocumentDemandeAdministrateurPublicRepository documentDemandeAdministrateurPublicRepository,
                        InstitutionPubliqueRepository institutionRepository,
-                       ProvinceRepository provinceRepository,
-                       CommuneRepository communeRepository,
-                       ZoneRepository zoneRepository,
-                       CollineRepository collineRepository,
+                        GeographieValidationService validationService,
                        LangueRepository langueRepository,
                        PreferenceLangueUtilisateurRepository preferenceLangueRepository,
                        VerificationAdresseEmailRepository verificationEmailRepository,
@@ -139,10 +126,7 @@ public class AuthService {
         this.demandeAdministrateurRepository = demandeAdministrateurRepository;
         this.documentDemandeAdministrateurPublicRepository = documentDemandeAdministrateurPublicRepository;
         this.institutionRepository = institutionRepository;
-        this.provinceRepository = provinceRepository;
-        this.communeRepository = communeRepository;
-        this.zoneRepository = zoneRepository;
-        this.collineRepository = collineRepository;
+        this.validationService = validationService;
         this.langueRepository = langueRepository;
         this.preferenceLangueRepository = preferenceLangueRepository;
         this.verificationEmailRepository = verificationEmailRepository;
@@ -160,6 +144,9 @@ public class AuthService {
 
     @Transactional
     public AuthDtos.UtilisateurReponse inscrireCitoyen(AuthDtos.InscriptionCitoyenRequete requete) {
+        validationService.verifierPaysFacultatif(requete.countryCode());
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), requete.zoneId(), requete.collineId());
         verifierEmailDisponible(requete.email());
         Utilisateur utilisateur = creerUtilisateur(requete.email(), requete.motDePasse(), requete.telephone());
         attribuerRole(utilisateur, CodeRole.CITOYEN);
@@ -170,10 +157,10 @@ public class AuthService {
         profil.setNom(requete.nom());
         profil.setTelephone(requete.telephone());
         profil.setDateNaissance(requete.dateNaissance());
-        profil.setProvince(chargerProvince(requete.provinceId()));
-        profil.setCommune(chargerCommune(requete.communeId()));
-        profil.setZone(chargerZone(requete.zoneId()));
-        profil.setColline(chargerColline(requete.collineId()));
+        profil.setProvince(chaine.province());
+        profil.setCommune(chaine.commune());
+        profil.setZone(chaine.zone());
+        profil.setColline(chaine.colline());
         profilCitoyenRepository.save(profil);
 
         definirLangue(utilisateur, requete.codeLangue());
@@ -199,10 +186,11 @@ public class AuthService {
         profil.setTelephoneEntreprise(requete.telephone());
         profil.setEmailEntreprise(requete.email());
         profil.setAdresse(requete.adresse());
-        profil.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
-                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
-        profil.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
-                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        validationService.verifierPaysFacultatif(requete.countryCode());
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), null, null);
+        profil.setProvince(chaine.province());
+        profil.setCommune(chaine.commune());
         if (requete.documentLogoId() != null) {
             profil.setDocumentLogo(documentRepository.findById(requete.documentLogoId())
                     .orElseThrow(() -> new RessourceNotFoundException("Document", requete.documentLogoId())));
@@ -286,10 +274,11 @@ public class AuthService {
         demande.setMinistereRattachement(requete.ministereRattachement());
         demande.setCategorieInstitution(requete.categorieInstitution());
         demande.setAdresseInstitution(requete.adresseInstitution());
-        demande.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId())
-                .orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
-        demande.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId())
-                .orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        validationService.verifierPaysFacultatif(requete.countryCode());
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), null, null);
+        demande.setProvince(chaine.province());
+        demande.setCommune(chaine.commune());
         demande.setFonction(requete.fonction());
         demande.setServiceDepartement(requete.serviceDepartement());
         demande.setTelephoneProfessionnel(requete.telephoneProfessionnel());
@@ -574,25 +563,6 @@ public class AuthService {
                 .orElseThrow(() -> new RessourceNotFoundException("Utilisateur", SecuriteUtils.utilisateurId()));
     }
 
-    private Province chargerProvince(Long id) {
-        return id == null ? null : provinceRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Province", id));
-    }
-
-    private Commune chargerCommune(Long id) {
-        return id == null ? null : communeRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Commune", id));
-    }
-
-    private Zone chargerZone(Long id) {
-        return id == null ? null : zoneRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Zone", id));
-    }
-
-    private Colline chargerColline(Long id) {
-        return id == null ? null : collineRepository.findById(id)
-                .orElseThrow(() -> new RessourceNotFoundException("Colline", id));
-    }
 
     private CodeRole premierRole(Set<String> roles) {
         return roles.stream().findFirst().map(code -> {

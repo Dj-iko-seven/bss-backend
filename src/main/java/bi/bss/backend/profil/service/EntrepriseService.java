@@ -8,6 +8,7 @@ import bi.bss.backend.enums.DecisionVerification;
 import bi.bss.backend.enums.StatutVerificationEntreprise;
 import bi.bss.backend.geographie.entity.Localisation;
 import bi.bss.backend.geographie.repository.LocalisationRepository;
+import bi.bss.backend.geographie.service.GeographieValidationService;
 import bi.bss.backend.notification.service.NotificationService;
 import bi.bss.backend.profil.dto.CitoyenDtos;
 import bi.bss.backend.profil.entity.DecisionVerificationEntreprise;
@@ -30,8 +31,7 @@ public class EntrepriseService {
     private final ProfilEntrepriseRepository profilEntrepriseRepository;
     private final UtilisateurRepository utilisateurRepository;
     private final LocalisationRepository localisationRepository;
-    private final bi.bss.backend.geographie.repository.ProvinceRepository provinceRepository;
-    private final bi.bss.backend.geographie.repository.CommuneRepository communeRepository;
+    private final GeographieValidationService validationService;
     private final DocumentRepository documentRepository;
     private final VerificationEntrepriseRepository verificationRepository;
     private final DecisionVerificationEntrepriseRepository decisionRepository;
@@ -41,8 +41,7 @@ public class EntrepriseService {
     public EntrepriseService(ProfilEntrepriseRepository profilEntrepriseRepository,
                              UtilisateurRepository utilisateurRepository,
                              LocalisationRepository localisationRepository,
-                             bi.bss.backend.geographie.repository.ProvinceRepository provinceRepository,
-                             bi.bss.backend.geographie.repository.CommuneRepository communeRepository,
+                              GeographieValidationService validationService,
                              DocumentRepository documentRepository,
                              VerificationEntrepriseRepository verificationRepository,
                              DecisionVerificationEntrepriseRepository decisionRepository,
@@ -51,8 +50,7 @@ public class EntrepriseService {
         this.profilEntrepriseRepository = profilEntrepriseRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.localisationRepository = localisationRepository;
-        this.provinceRepository = provinceRepository;
-        this.communeRepository = communeRepository;
+        this.validationService = validationService;
         this.documentRepository = documentRepository;
         this.verificationRepository = verificationRepository;
         this.decisionRepository = decisionRepository;
@@ -78,8 +76,10 @@ public class EntrepriseService {
         profil.setEmailEntreprise(requete.emailEntreprise());
         profil.setAdresse(requete.adresse());
         profil.setLocalisation(chargerLocalisation(requete.localisationId()));
-        profil.setProvince(requete.provinceId() == null ? null : provinceRepository.findById(requete.provinceId()).orElseThrow(() -> new RessourceNotFoundException("Province", requete.provinceId())));
-        profil.setCommune(requete.communeId() == null ? null : communeRepository.findById(requete.communeId()).orElseThrow(() -> new RessourceNotFoundException("Commune", requete.communeId())));
+        GeographieValidationService.ChaineHierarchique chaine = validationService.resoudre(
+                requete.provinceId(), requete.communeId(), null, null);
+        profil.setProvince(chaine.province());
+        profil.setCommune(chaine.commune());
         profil.setInformationsComplementaires(requete.informationsComplementaires());
         profil.setDocumentLogo(chargerDocument(requete.documentLogoId()));
         profil = profilEntrepriseRepository.save(profil);
