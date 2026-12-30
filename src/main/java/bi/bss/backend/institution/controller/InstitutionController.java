@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class InstitutionController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
 
     private final InstitutionService institutionService;
 
@@ -41,12 +41,6 @@ public class InstitutionController {
     @GetMapping("/public/institutions/{id}")
     public ServicePublicDtos.InstitutionReponse consulterPublic(@PathVariable Long id) {
         return institutionService.consulter(id);
-    }
-
-    @GetMapping("/institutions")
-    @PreAuthorize(GESTION)
-    public List<ServicePublicDtos.InstitutionReponse> lister() {
-        return institutionService.listerToutes();
     }
 
     @GetMapping("/institutions/{id}")

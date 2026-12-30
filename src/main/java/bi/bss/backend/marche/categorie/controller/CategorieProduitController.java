@@ -32,7 +32,7 @@ public class CategorieProduitController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'PUBLIC_AGENT')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'PUBLIC_AGENT')")
     public CategorieProduitResponse creer(@Valid @RequestBody CreerCategorieProduitRequest request) {
         return service.creer(request);
     }

@@ -37,7 +37,7 @@ class TestRoleInitializer {
                 }
             }
             String[] codes = {"UTILISATEUR_CONSULTER","UTILISATEUR_MODIFIER","UTILISATEUR_SUSPENDRE","ROLE_MODIFIER","PERMISSION_MODIFIER","CITOYEN_PROFIL_GERER","COMPETENCE_GERER","INSTITUTION_GERER","SERVICE_PUBLIC_CREER","SERVICE_PUBLIC_MODIFIER","PROCEDURE_GERER","DOCUMENT_GERER","PUBLIC_AGENT_DEMANDE_SOUMETTRE","PUBLIC_AGENT_DEMANDE_EXAMINER","PUBLIC_AGENT_VALIDER","ASSISTANCE_DEMANDE_CREER","ASSISTANCE_REPONDRE","CMS_GERER","CMS_PUBLIER","LANGUE_GERER","NOTIFICATION_CONFIGURER","AUDIT_CONSULTER"};
-            Role admin = roles.findByCode(CodeRole.SUPER_ADMINISTRATEUR).orElseThrow();
+            Role admin = roles.findByCode(CodeRole.SUPER_ADMIN).orElseThrow();
             for (String code : codes) {
                 Permission permission = permissions.findByCode(code).orElseGet(() -> { Permission p = new Permission(); p.setCode(code); p.setLibelle(code); p.setModule("TEST"); return permissions.save(p); });
                 boolean assigned = rolePermissions.findByRoleId(admin.getId()).stream().anyMatch(rp -> rp.getPermission().getId().equals(permission.getId()));

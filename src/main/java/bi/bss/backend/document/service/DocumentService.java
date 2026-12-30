@@ -144,7 +144,7 @@ public class DocumentService {
             throw new RessourceNotFoundException("Document", id);
         }
         boolean proprietaire = document.getProprietaireUtilisateur().getId().equals(SecuriteUtils.utilisateurId());
-        boolean admin = SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")
+        boolean admin = SecuriteUtils.aRole("SUPER_ADMIN")
                 || SecuriteUtils.aAuthority("DOCUMENT_GERER");
         if (!proprietaire && !admin) {
             throw new AccesRefuseException("Acces refuse a ce document");

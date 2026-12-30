@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AdministrateurPublicController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('PUBLIC_AGENT_VALIDER','PUBLIC_AGENT_DEMANDE_EXAMINER','UTILISATEUR_CONSULTER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('PUBLIC_AGENT_VALIDER','PUBLIC_AGENT_DEMANDE_EXAMINER','UTILISATEUR_CONSULTER','UTILISATEUR_MODIFIER')";
 
     private final AdministrateurPublicService administrateurService;
 
@@ -95,7 +95,7 @@ public class AdministrateurPublicController {
     }
 
     @PostMapping("/demandes/{id}/decisions")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public AdministrateurPublicDtos.DemandeReponse decider(
             @PathVariable Long id,
             @Valid @RequestBody AdministrateurPublicDtos.DecisionRequete requete) {

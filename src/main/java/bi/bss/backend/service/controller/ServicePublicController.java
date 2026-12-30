@@ -19,7 +19,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class ServicePublicController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('SERVICE_PUBLIC_CREER','SERVICE_PUBLIC_MODIFIER','PROCEDURE_GERER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('SERVICE_PUBLIC_CREER','SERVICE_PUBLIC_MODIFIER','PROCEDURE_GERER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
 
     private final ServicePublicService servicePublicService;
 

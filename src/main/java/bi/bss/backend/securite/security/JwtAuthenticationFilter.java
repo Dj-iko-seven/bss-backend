@@ -1,6 +1,7 @@
 package bi.bss.backend.securite.security;
 
 import bi.bss.backend.common.util.HachageUtils;
+import bi.bss.backend.common.util.RoleNormalisation;
 import bi.bss.backend.securite.service.SessionService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
@@ -16,11 +17,13 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Collection;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String ATTRIBUT_JTI = "bss.jti";
+    public static final String ATTRIBUT_ROLES = "bss.roles";
 
     private final JwtService jwtService;
     private final UtilisateurDetailsService utilisateurDetailsService;
@@ -54,6 +57,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         authentification.setDetails(new WebAuthenticationDetailsSource().buildDetails(requete));
                         SecurityContextHolder.getContext().setAuthentication(authentification);
                         requete.setAttribute(ATTRIBUT_JTI, jti);
+                        Object rolesJeton = claims.get("roles");
+                        if (rolesJeton instanceof Collection<?> collection) {
+                            requete.setAttribute(ATTRIBUT_ROLES, RoleNormalisation.normaliserRoles(collection));
+                        }
                     }
                 }
             } catch (Exception ignore) {

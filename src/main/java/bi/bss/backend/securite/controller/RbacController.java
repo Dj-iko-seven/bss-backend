@@ -26,13 +26,13 @@ public class RbacController {
     }
 
     @GetMapping("/roles")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<AuthDtos.RoleReponse> listerRoles() {
         return rbacService.listerRoles();
     }
 
     @GetMapping("/permissions")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<AuthDtos.PermissionReponse> listerPermissions() {
         return rbacService.listerPermissions();
     }

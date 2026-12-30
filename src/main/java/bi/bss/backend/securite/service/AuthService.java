@@ -567,7 +567,7 @@ public class AuthService {
     private CodeRole premierRole(Set<String> roles) {
         return roles.stream().findFirst().map(code -> {
             try {
-                return CodeRole.valueOf(code);
+                return CodeRole.depuis(code);
             } catch (IllegalArgumentException ex) {
                 return null;
             }

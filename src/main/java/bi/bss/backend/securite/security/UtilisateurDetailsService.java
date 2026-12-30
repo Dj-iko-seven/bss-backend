@@ -1,5 +1,6 @@
 package bi.bss.backend.securite.security;
 
+import bi.bss.backend.common.util.RoleNormalisation;
 import bi.bss.backend.securite.entity.Permission;
 import bi.bss.backend.securite.entity.Role;
 import bi.bss.backend.securite.entity.Utilisateur;
@@ -59,8 +60,9 @@ public class UtilisateurDetailsService implements UserDetailsService {
             if (role == null || role.getCode() == null) {
                 continue;
             }
-            roles.add(role.getCode().name());
-            autorites.add(new SimpleGrantedAuthority("ROLE_" + role.getCode().name()));
+            String codeNormalise = RoleNormalisation.normaliserCode(role.getCode().name());
+            roles.add(codeNormalise);
+            autorites.add(new SimpleGrantedAuthority(RoleNormalisation.normaliserAutorite("ROLE_" + codeNormalise)));
             for (var rolePermission : rolePermissionRepository.findByRoleId(role.getId())) {
                 Permission permission = rolePermission.getPermission();
                 if (permission != null) {

@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RestController
 @RequestMapping("/api/marche/moderation")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','PUBLIC_AGENT')")
+@PreAuthorize("hasAnyRole('SUPER_ADMIN','PUBLIC_AGENT')")
 public class ModerationController {
 
     private final ModerationService service;

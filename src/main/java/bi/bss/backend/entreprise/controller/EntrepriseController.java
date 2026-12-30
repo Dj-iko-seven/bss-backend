@@ -38,7 +38,7 @@ public class EntrepriseController {
     private final EntrepriseService entrepriseService;
 
     @GetMapping("/me")
-    @PreAuthorize("hasAnyRole('ENTREPRISE', 'SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ENTREPRISE', 'SUPER_ADMIN')")
     public EntrepriseResponse monProfil(@AuthenticationPrincipal UtilisateurPrincipal principal) {
         return entrepriseService.monProfil(principal.getId());
     }
@@ -132,7 +132,7 @@ public class EntrepriseController {
     }
 
     @GetMapping("/me/justificatifs")
-    @PreAuthorize("hasAnyRole('ENTREPRISE', 'SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasAnyRole('ENTREPRISE', 'SUPER_ADMIN')")
     public List<bi.bss.backend.entreprise.dto.response.DocumentEntrepriseResponse> listerJustificatifs(@AuthenticationPrincipal UtilisateurPrincipal principal) {
         return entrepriseService.listerJustificatifs(principal.getId());
     }

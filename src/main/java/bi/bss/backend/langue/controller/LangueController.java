@@ -45,14 +45,14 @@ public class LangueController {
     }
 
     @PostMapping("/langues")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('LANGUE_GERER','UTILISATEUR_MODIFIER')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('LANGUE_GERER','UTILISATEUR_MODIFIER')")
     public ResponseEntity<LangueDtos.LangueReponse> creerLangue(
             @Valid @RequestBody LangueDtos.LangueRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(langueService.creerLangue(requete));
     }
 
     @PostMapping("/traductions")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('LANGUE_GERER','UTILISATEUR_MODIFIER')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('LANGUE_GERER','UTILISATEUR_MODIFIER')")
     public ResponseEntity<LangueDtos.TraductionReponse> creerTraduction(
             @Valid @RequestBody LangueDtos.TraductionRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(langueService.creerTraduction(requete));

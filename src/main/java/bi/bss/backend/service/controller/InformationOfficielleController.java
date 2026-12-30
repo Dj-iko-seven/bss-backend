@@ -28,7 +28,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class InformationOfficielleController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('CMS_GERER','CMS_PUBLIER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('CMS_GERER','CMS_PUBLIER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
 
     private final InformationOfficielleService informationService;
 

@@ -27,7 +27,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AssistanceController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('ASSISTANCE_REPONDRE','PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('ASSISTANCE_REPONDRE','PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')";
 
     private final AssistanceService assistanceService;
 
