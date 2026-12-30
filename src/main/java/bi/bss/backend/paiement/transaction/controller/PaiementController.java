@@ -47,7 +47,7 @@ public class PaiementController {
 
     @Operation(summary = "Confirmer SUCCESS (administration uniquement)", description = "Action de support legacy; Stripe est confirme uniquement par webhook signe.")
     @PostMapping("/{transactionId}/confirmer-succes")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public TransactionPaiement confirmerSucces(
             @PathVariable Long transactionId,
             @RequestParam(required = false) String referenceProvider
@@ -77,7 +77,7 @@ public class PaiementController {
         return service.obtenir(principal.getId(), transactionId);
     }
 
-    @Operation(summary = "Reçu texte d'un paiement")
+    @Operation(summary = "ReÃ§u texte d'un paiement")
     @GetMapping(value = "/{transactionId}/recu", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> recu(@AuthenticationPrincipal UtilisateurPrincipal principal, @PathVariable Long transactionId) {
         String body = service.recuTexte(principal.getId(), transactionId);
@@ -88,14 +88,14 @@ public class PaiementController {
 
     @Operation(summary = "Liste admin des paiements")
     @GetMapping("/admin")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<TransactionPaiement> listerAdmin() {
         return service.listerAdmin();
     }
 
     @Operation(summary = "Export CSV des paiements (admin)")
     @GetMapping(value = "/admin/export", produces = "text/csv")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<byte[]> exporter() {
         byte[] body = service.exporterCsv().getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()

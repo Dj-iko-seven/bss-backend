@@ -131,7 +131,7 @@ public class AppelOffresServiceImpl implements AppelOffresService {
 
     private AppelOffres chargerProprietaire(Long utilisateurId, Long id) {
         AppelOffres a = repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appel d'offres introuvable"));
-        if (!a.getPubliePar().getId().equals(utilisateurId) && !SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+        if (!a.getPubliePar().getId().equals(utilisateurId) && !SecuriteUtils.aRole("SUPER_ADMIN")) {
             throw new AccesRefuseException("Acces refuse");
         }
         return a;

@@ -49,10 +49,10 @@ public class SuperAdminInitializer implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         if (email == null || email.isBlank() || motDePasse == null || motDePasse.isBlank()) {
-            log.warn("Initialisation du super administrateur ignorée: SUPER_ADMIN_EMAIL et SUPER_ADMIN_PASSWORD doivent être configurés");
+            log.warn("Initialisation du super administrateur ignorÃ©e: SUPER_ADMIN_EMAIL et SUPER_ADMIN_PASSWORD doivent Ãªtre configurÃ©s");
             return;
         }
-        if (utilisateurRoleRepository.existsByRoleCode(CodeRole.SUPER_ADMINISTRATEUR)) {
+        if (utilisateurRoleRepository.existsByRoleCode(CodeRole.SUPER_ADMIN)) {
             return;
         }
         String emailNormalise = email.toLowerCase(Locale.ROOT).trim();
@@ -60,8 +60,8 @@ public class SuperAdminInitializer implements ApplicationRunner {
             log.warn("Compte super admin non cree: l'email {} est deja utilise par un autre compte", emailNormalise);
             return;
         }
-        Role role = roleRepository.findByCode(CodeRole.SUPER_ADMINISTRATEUR)
-                .orElseThrow(() -> new IllegalStateException("Role SUPER_ADMINISTRATEUR introuvable"));
+        Role role = roleRepository.findByCode(CodeRole.SUPER_ADMIN)
+                .orElseThrow(() -> new IllegalStateException("Role SUPER_ADMIN introuvable"));
         Utilisateur utilisateur = new Utilisateur();
         utilisateur.setAdresseEmail(emailNormalise);
         utilisateur.setMotDePasse(passwordEncoder.encode(motDePasse));

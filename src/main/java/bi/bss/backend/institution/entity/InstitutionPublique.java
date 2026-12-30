@@ -22,6 +22,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "institutions_publiques")
@@ -67,6 +68,9 @@ public class InstitutionPublique {
     @Enumerated(EnumType.STRING)
     @Column(name = "statut", nullable = false, length = 30)
     private StatutInstitution statut = StatutInstitution.ACTIF;
+
+    @Column(name = "institution_id")
+    private UUID institutionId;
 
     @Column(name = "est_supprime", nullable = false)
     private Boolean estSupprime = false;

@@ -14,19 +14,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/statistiques")
 @RequiredArgsConstructor
-@Tag(name = "Statistiques", description = "Tableaux de bord (rôles admin).")
+@Tag(name = "Statistiques", description = "Tableaux de bord (rÃ´les admin).")
 public class StatistiqueController {
 
     private final StatistiqueService statistiqueService;
 
     @Operation(summary = "Tableau de bord (super administrateur / agent public)")
     @GetMapping("/tableau-de-bord")
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR', 'PUBLIC_AGENT')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'PUBLIC_AGENT')")
     public TableauDeBordResponse tableauDeBord() {
         return statistiqueService.tableauDeBord();
     }
 
-    @Operation(summary = "Tableau de bord limité à l'institution de l'agent public connecté")
+    @Operation(summary = "Tableau de bord limitÃ© Ã  l'institution de l'agent public connectÃ©")
     @GetMapping("/tableau-de-bord/institution")
     @PreAuthorize("hasRole('PUBLIC_AGENT')")
     public TableauDeBordInstitutionResponse tableauDeBordInstitution() {

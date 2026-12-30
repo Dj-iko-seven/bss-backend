@@ -272,20 +272,20 @@ public class ServicePublicService {
         Long institutionId = institutionPourAgent(null);
         if (institutionId != null && (service.getInstitution() == null
                 || !institutionId.equals(service.getInstitution().getId()))) {
-            throw new AccesRefuseException("Ce service n'appartient pas à votre institution");
+            throw new AccesRefuseException("Ce service n'appartient pas Ã  votre institution");
         }
     }
 
     private Long institutionPourAgent(Long institutionDemandee) {
-        if (!SecuriteUtils.aRole("PUBLIC_AGENT") || SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+        if (!SecuriteUtils.aRole("PUBLIC_AGENT") || SecuriteUtils.aRole("SUPER_ADMIN")) {
             return institutionDemandee;
         }
         Long institutionCourante = profilAdministrateurPublicRepository
                 .findByUtilisateurId(SecuriteUtils.utilisateurId())
                 .map(profil -> profil.getInstitution().getId())
-                .orElseThrow(() -> new AccesRefuseException("Aucune institution n'est associée à ce compte"));
+                .orElseThrow(() -> new AccesRefuseException("Aucune institution n'est associÃ©e Ã  ce compte"));
         if (institutionDemandee != null && !institutionCourante.equals(institutionDemandee)) {
-            throw new AccesRefuseException("Vous ne pouvez gérer que les services de votre institution");
+            throw new AccesRefuseException("Vous ne pouvez gÃ©rer que les services de votre institution");
         }
         return institutionCourante;
     }

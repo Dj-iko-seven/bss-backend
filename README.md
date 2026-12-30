@@ -386,7 +386,7 @@ Modules principaux :
   - `CITOYEN`
   - `ENTREPRISE`
   - `PUBLIC_AGENT`
-  - `SUPER_ADMINISTRATEUR`
+  - `SUPER_ADMIN`
 - Permissions granulaires pour certaines opérations administratives.
 - Protection des ressources personnelles.
 - Contrôle d'accès sur les contrôleurs et les méthodes.

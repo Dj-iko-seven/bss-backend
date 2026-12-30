@@ -294,7 +294,7 @@ public class AssistanceService {
         Long utilisateurId = SecuriteUtils.utilisateurId();
         boolean proprietaire = demande.getUtilisateur().getId().equals(utilisateurId);
         boolean admin = SecuriteUtils.aAuthority("PUBLIC_AGENT_VALIDER")
-                || SecuriteUtils.aRole("SUPER_ADMINISTRATEUR");
+                || SecuriteUtils.aRole("SUPER_ADMIN");
         if (!proprietaire && !admin) {
             throw new AccesRefuseException("Acces refuse a cette demande");
         }

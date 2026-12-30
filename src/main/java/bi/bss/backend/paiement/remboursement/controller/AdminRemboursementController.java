@@ -2,7 +2,7 @@ package bi.bss.backend.paiement.remboursement.controller;
 import bi.bss.backend.paiement.remboursement.service.RemboursementService; import bi.bss.backend.securite.security.UtilisateurPrincipal;
 import jakarta.validation.Valid; import jakarta.validation.constraints.NotBlank; import jakarta.validation.constraints.NotNull; import jakarta.validation.constraints.Positive; import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize; import org.springframework.security.core.annotation.AuthenticationPrincipal; import org.springframework.web.bind.annotation.*; import java.math.BigDecimal; import java.util.List;
-@RestController @RequestMapping("/api/admin/remboursements") @RequiredArgsConstructor @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+@RestController @RequestMapping("/api/admin/remboursements") @RequiredArgsConstructor @PreAuthorize("hasRole('SUPER_ADMIN')")
 public class AdminRemboursementController {
  private final RemboursementService service; public record CommentaireRequest(String commentaire){} public record ConfirmationRequest(@NotNull @Positive BigDecimal montant,@NotBlank String referenceVerifiee,@NotBlank String commentaire){}
  @GetMapping public List<RemboursementService.RemboursementDto> lister(){return service.listerAdmin();}

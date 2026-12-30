@@ -33,7 +33,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     @Override
     public TableauDeBordResponse tableauDeBord() {
         Long institutionId = null;
-        if (SecuriteUtils.aRole("PUBLIC_AGENT") && !SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+        if (SecuriteUtils.aRole("PUBLIC_AGENT") && !SecuriteUtils.aRole("SUPER_ADMIN")) {
             institutionId = profilAdminPublicRepository.findByUtilisateurId(SecuriteUtils.utilisateurId())
                     .map(p -> p.getInstitution().getId()).orElse(null);
         }

@@ -30,18 +30,18 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/payments")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+@PreAuthorize("hasRole('SUPER_ADMIN')")
 @Tag(name = "Paiements Mobile Money (Simulation)", description = "Simulation Lumicash/Ecocash (Burundi): initiation et consultation de statut.")
 public class PaymentSimulationController {
 
     private final MobileMoneyGateway gateway;
     private final SimulationTransactionRepository repository;
 
-    @Operation(summary = "Initier un paiement Mobile Money (simulation)", description = "Détecte l’opérateur via le préfixe (+257...), crée une transaction PENDING et déclenche un webhook asynchrone simulé.")
+    @Operation(summary = "Initier un paiement Mobile Money (simulation)", description = "DÃ©tecte lâ€™opÃ©rateur via le prÃ©fixe (+257...), crÃ©e une transaction PENDING et dÃ©clenche un webhook asynchrone simulÃ©.")
     @ApiResponses({
-            @ApiResponse(responseCode = "201", description = "Paiement initié (PENDING)",
+            @ApiResponse(responseCode = "201", description = "Paiement initiÃ© (PENDING)",
                     content = @Content(schema = @Schema(implementation = PaymentInitiateResponse.class))),
-            @ApiResponse(responseCode = "400", description = "Numéro invalide ou données incorrectes"),
+            @ApiResponse(responseCode = "400", description = "NumÃ©ro invalide ou donnÃ©es incorrectes"),
             @ApiResponse(responseCode = "500", description = "Erreur serveur")
     })
     @PostMapping("/initiate")
@@ -52,9 +52,9 @@ public class PaymentSimulationController {
         return new PaymentInitiateResponse(r.reference(), r.provider(), r.ussdCode(), r.status());
     }
 
-    @Operation(summary = "Consulter le statut d’une transaction", description = "Retourne le statut courant (PENDING/SUCCESS/FAILED) depuis la base.")
+    @Operation(summary = "Consulter le statut dâ€™une transaction", description = "Retourne le statut courant (PENDING/SUCCESS/FAILED) depuis la base.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Statut retourné",
+            @ApiResponse(responseCode = "200", description = "Statut retournÃ©",
                     content = @Content(schema = @Schema(implementation = PaymentStatusResponse.class))),
             @ApiResponse(responseCode = "404", description = "Transaction introuvable"),
             @ApiResponse(responseCode = "500", description = "Erreur serveur")

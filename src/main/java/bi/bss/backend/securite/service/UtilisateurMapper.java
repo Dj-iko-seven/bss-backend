@@ -1,5 +1,6 @@
 package bi.bss.backend.securite.service;
 
+import bi.bss.backend.common.util.RoleNormalisation;
 import bi.bss.backend.securite.dto.AuthDtos;
 import bi.bss.backend.securite.entity.Utilisateur;
 import bi.bss.backend.securite.repository.UtilisateurRoleRepository;
@@ -33,7 +34,7 @@ public class UtilisateurMapper {
         Set<String> roles = new LinkedHashSet<>();
         utilisateurRoleRepository.findByUtilisateurId(utilisateur.getId()).forEach(attribution -> {
             if (attribution.getRole() != null && attribution.getRole().getCode() != null) {
-                roles.add(attribution.getRole().getCode().name());
+                roles.add(RoleNormalisation.normaliserCode(attribution.getRole().getCode().name()));
             }
         });
         boolean emailVerifie = verificationEmailRepository

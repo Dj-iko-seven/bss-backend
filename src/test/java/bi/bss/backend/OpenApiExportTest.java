@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OpenApiExportTest extends AbstractIntegrationTest {
@@ -38,5 +39,7 @@ class OpenApiExportTest extends AbstractIntegrationTest {
         assertTrue(json.contains("\"/api/geo/search\""));
         assertTrue(json.contains("\"countryCode\""));
         assertTrue(json.contains("\"level\"") && json.contains("PROVINCE"));
+        assertTrue(json.contains("SUPER_ADMIN"));
+        assertFalse(json.contains("SUPER_ADMINISTRATEUR"));
     }
 }

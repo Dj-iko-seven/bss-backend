@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @Tag(name = "Documents", description = "Regles d'acces aux documents.")
 @RestController
 @RequestMapping("/api/regles-acces-documents")
-@PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_MODIFIER')")
+@PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_MODIFIER')")
 public class RegleAccesDocumentController {
 
     private final RegleAccesDocumentService regleService;

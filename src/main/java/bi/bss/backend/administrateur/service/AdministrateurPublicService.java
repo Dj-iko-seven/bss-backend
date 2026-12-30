@@ -209,7 +209,7 @@ public class AdministrateurPublicService {
         DemandeAdministrateurPublic demande = chargerDemande(demandeId);
         Utilisateur decideur = utilisateurCourant();
 
-        if (!SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")) {
+        if (!SecuriteUtils.aRole("SUPER_ADMIN")) {
             throw new AccesRefuseException(
                     "Seul un super administrateur peut decider d'une demande agent public");
         }
