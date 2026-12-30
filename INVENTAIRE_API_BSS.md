@@ -18,7 +18,7 @@
 | `CITOYEN` | `@PreAuthorize("hasRole('CITOYEN')")`. |
 | `ENTREPRISE` | `@PreAuthorize("hasRole('ENTREPRISE')")`. |
 | `ADMIN_PUB` | `@PreAuthorize("hasRole('PUBLIC_AGENT')")` ou autorité réservée aux agents publics. |
-| `SUPER_ADMIN` | `@PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")`. |
+| `SUPER_ADMIN` | `@PreAuthorize("hasRole('SUPER_ADMIN')")`. |
 | `AUTHORITÉ:x` | Contrôle par autorité fine (`hasAuthority('x')`) ; plusieurs rôles peuvent la posséder selon la base. |
 | `MULTIPLE/RÔLES` | Plusieurs rôles ou combinaison rôle + autorité ; voir détail dans la note du endpoint. |
 

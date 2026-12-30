@@ -81,7 +81,7 @@ public class GeographieController {
         return geographieService.listerCollines(zoneId);
     }
 
-    @Operation(summary = "Rechercher dans le referentiel du Burundi", description = "Recherche insensible a la casse et aux accents, bornee au Burundi, limitée a 50 resultats.")
+    @Operation(summary = "Rechercher dans le referentiel du Burundi", description = "Recherche insensible a la casse et aux accents, bornee au Burundi, limitÃ©e a 50 resultats.")
     @GetMapping("/geo/search")
     public List<GeographieDtos.RechercheReponse> geoRechercher(
             @RequestParam(required = false) String q,
@@ -123,35 +123,35 @@ public class GeographieController {
     }
 
     @PostMapping("/geographie/provinces")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<GeographieDtos.ProvinceReponse> creerProvince(
             @Valid @RequestBody GeographieDtos.ProvinceRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerProvince(requete));
     }
 
     @PostMapping("/geographie/communes")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<GeographieDtos.CommuneReponse> creerCommune(
             @Valid @RequestBody GeographieDtos.CommuneRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerCommune(requete));
     }
 
     @PostMapping("/geographie/zones")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<GeographieDtos.ZoneReponse> creerZone(
             @Valid @RequestBody GeographieDtos.ZoneRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerZone(requete));
     }
 
     @PostMapping("/geographie/collines")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<GeographieDtos.CollineReponse> creerColline(
             @Valid @RequestBody GeographieDtos.CollineRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerColline(requete));
     }
 
     @PostMapping("/geographie/localisations")
-    @PreAuthorize("hasAnyRole('SUPER_ADMINISTRATEUR','PUBLIC_AGENT')")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','PUBLIC_AGENT')")
     public ResponseEntity<GeographieDtos.LocalisationReponse> creerLocalisation(
             @Valid @RequestBody GeographieDtos.LocalisationRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(geographieService.creerLocalisation(requete));

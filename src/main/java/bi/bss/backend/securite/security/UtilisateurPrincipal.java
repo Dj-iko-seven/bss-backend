@@ -1,5 +1,6 @@
 package bi.bss.backend.securite.security;
 
+import bi.bss.backend.common.util.RoleNormalisation;
 import bi.bss.backend.enums.StatutCompte;
 import bi.bss.backend.securite.entity.Utilisateur;
 import org.springframework.security.core.GrantedAuthority;
@@ -24,8 +25,8 @@ public class UtilisateurPrincipal implements UserDetails {
         this.email = utilisateur.getAdresseEmail();
         this.motDePasse = utilisateur.getMotDePasse();
         this.statutCompte = utilisateur.getStatutCompte();
-        this.roles = roles;
-        this.autorites = autorites;
+        this.roles = RoleNormalisation.normaliserRoles(roles);
+        this.autorites = RoleNormalisation.normaliserAutorites(autorites);
     }
 
     public Long getId() {

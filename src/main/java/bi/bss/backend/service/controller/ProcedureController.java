@@ -29,7 +29,7 @@ import java.util.List;
 public class ProcedureController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('PROCEDURE_GERER','SERVICE_PUBLIC_MODIFIER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('PROCEDURE_GERER','SERVICE_PUBLIC_MODIFIER','INSTITUTION_GERER','UTILISATEUR_MODIFIER')";
 
     private final ProcedureService procedureService;
 

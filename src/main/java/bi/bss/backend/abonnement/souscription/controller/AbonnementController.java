@@ -63,7 +63,7 @@ public class AbonnementController {
         return abonnementService.historique(principal.getId());
     }
 
-    @Operation(summary = "Alertes des abonnements qui expirent bientôt")
+    @Operation(summary = "Alertes des abonnements qui expirent bientÃ´t")
     @GetMapping("/alertes-expiration")
     public List<AbonnementService.AlerteExpiration> alertesExpiration(
             @AuthenticationPrincipal UtilisateurPrincipal principal,
@@ -75,14 +75,14 @@ public class AbonnementController {
 
     @Operation(summary = "Lister les souscriptions (admin)")
     @GetMapping("/admin/souscriptions")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public List<Souscription> listerAdmin(@RequestParam(required = false) String statut) {
         return abonnementService.listerAdmin(statut);
     }
 
     @Operation(summary = "Changer le statut d'une souscription (admin)")
     @PatchMapping("/admin/souscriptions/{id}/statut")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public Souscription changerStatut(@PathVariable Long id, @RequestBody ChangementStatutRequest request) {
         if (request == null || request.statut() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "statut requis");

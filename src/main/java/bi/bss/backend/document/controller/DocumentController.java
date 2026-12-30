@@ -50,7 +50,7 @@ public class DocumentController {
     }
 
     @GetMapping("/documents")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_CONSULTER')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_CONSULTER')")
     public List<DocumentDtos.DocumentReponse> listerParType(@RequestParam String type) {
         return documentService.listerParType(type);
     }
@@ -85,7 +85,7 @@ public class DocumentController {
     }
 
     @PostMapping("/types-documents")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_MODIFIER')")
+    @PreAuthorize("hasRole('SUPER_ADMIN') or hasAnyAuthority('DOCUMENT_GERER','UTILISATEUR_MODIFIER')")
     public ResponseEntity<DocumentDtos.TypeDocumentReponse> creerType(
             @Valid @org.springframework.web.bind.annotation.RequestBody DocumentDtos.TypeDocumentRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED).body(documentService.creerType(requete));

@@ -27,7 +27,7 @@ import java.util.List;
 public class DemandeAdministrativeController {
 
     private static final String GESTION =
-            "hasRole('SUPER_ADMINISTRATEUR') or hasAnyAuthority('ASSISTANCE_REPONDRE','PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')";
+            "hasRole('SUPER_ADMIN') or hasAnyAuthority('ASSISTANCE_REPONDRE','PUBLIC_AGENT_VALIDER','UTILISATEUR_MODIFIER')";
 
     private final AssistanceService assistanceService;
 
@@ -48,7 +48,7 @@ public class DemandeAdministrativeController {
     public List<AssistanceDtos.DemandeReponse> lister(
             @RequestParam(required = false) StatutAssistance statut,
             @RequestParam(required = false) Long institutionId) {
-        boolean gestion = SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")
+        boolean gestion = SecuriteUtils.aRole("SUPER_ADMIN")
                 || SecuriteUtils.aAuthority("ASSISTANCE_REPONDRE")
                 || SecuriteUtils.aAuthority("PUBLIC_AGENT_VALIDER")
                 || SecuriteUtils.aAuthority("UTILISATEUR_MODIFIER");
@@ -62,7 +62,7 @@ public class DemandeAdministrativeController {
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
     public AssistanceDtos.DetailDemandeReponse detail(@PathVariable Long id) {
-        boolean gestion = SecuriteUtils.aRole("SUPER_ADMINISTRATEUR")
+        boolean gestion = SecuriteUtils.aRole("SUPER_ADMIN")
                 || SecuriteUtils.aAuthority("ASSISTANCE_REPONDRE")
                 || SecuriteUtils.aAuthority("PUBLIC_AGENT_VALIDER")
                 || SecuriteUtils.aAuthority("UTILISATEUR_MODIFIER");

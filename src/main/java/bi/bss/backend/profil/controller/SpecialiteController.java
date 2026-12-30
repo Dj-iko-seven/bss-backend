@@ -32,7 +32,7 @@ public class SpecialiteController {
     }
 
     @PostMapping("/specialites")
-    @PreAuthorize("hasRole('SUPER_ADMINISTRATEUR')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<CitoyenDtos.SpecialiteProfessionnelleReponse> creer(
             @Valid @RequestBody CitoyenDtos.SpecialiteProfessionnelleRequete requete) {
         return ResponseEntity.status(HttpStatus.CREATED)

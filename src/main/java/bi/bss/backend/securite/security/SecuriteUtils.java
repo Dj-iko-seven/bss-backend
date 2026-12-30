@@ -1,6 +1,7 @@
 package bi.bss.backend.securite.security;
 
 import bi.bss.backend.common.exception.AccesRefuseException;
+import bi.bss.backend.common.util.RoleNormalisation;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -22,7 +23,7 @@ public final class SecuriteUtils {
     }
 
     public static boolean aRole(String codeRole) {
-        return principal().getRoles().contains(codeRole);
+        return principal().getRoles().contains(RoleNormalisation.normaliserCode(codeRole));
     }
 
     public static boolean aAuthority(String authority) {

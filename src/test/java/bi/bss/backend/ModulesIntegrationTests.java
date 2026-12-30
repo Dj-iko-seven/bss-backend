@@ -81,7 +81,7 @@ class ModulesIntegrationTests extends AbstractIntegrationTest {
         suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
 
         String emailAdmin = "smoke.admin." + suffix + "@bss.test";
-        creerUtilisateurAvecRole(emailAdmin, CodeRole.SUPER_ADMINISTRATEUR);
+        creerUtilisateurAvecRole(emailAdmin, CodeRole.SUPER_ADMIN);
         adminToken = seConnecter(emailAdmin);
 
         Rep<Map<String, Object>> province = poster("/api/geographie/provinces", adminToken,
@@ -150,8 +150,12 @@ class ModulesIntegrationTests extends AbstractIntegrationTest {
         assertEquals(200, moi.statut(), message(moi));
         assertEquals(citoyenEmail, moi.corps().get("email"));
 
-        Rep<Map<String, Object>> interdit = obtenir("/api/institutions", citoyenToken);
+        Rep<Map<String, Object>> interdit = obtenir("/api/admin/institutions", citoyenToken);
         assertEquals(403, interdit.statut(), message(interdit));
+
+        Rep<List<Map<String, Object>>> institutions = obtenirListe("/api/institutions", citoyenToken);
+        assertEquals(200, institutions.statut(), message(institutions));
+        assertNotNull(institutions.corps());
 
         Rep<List<Map<String, Object>>> utilisateurs = obtenirListe("/api/utilisateurs", adminToken);
         assertEquals(200, utilisateurs.statut(), message(utilisateurs));
@@ -449,7 +453,7 @@ class ModulesIntegrationTests extends AbstractIntegrationTest {
         assertEquals(200, options.statut(), message(options));
         assertEquals(3, options.corps().size());
         assertTrue(options.corps().stream().noneMatch(
-                option -> "SUPER_ADMINISTRATEUR".equals(option.get("type"))));
+                option -> "SUPER_ADMIN".equals(option.get("type"))));
 
         String emailAgent = "agent.signup." + suffix + "@bss.test";
         Rep<Map<String, Object>> inscription = poster("/api/auth/inscription", null,
